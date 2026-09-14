@@ -6,19 +6,19 @@ Verdict: Tachyon does **not** run tasks. External system owns execution via `Tas
 
 | Type | Role | Proof |
 |---|---|---|
-| `TaskConnector` | required `get`, `cancel`, `update`; `@LegacyApi` optional `list`, `awaitResult` | [`tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/tasks/TaskConnector.java:22-159`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/tasks/TaskConnector.java#L22-L159) |
+| `TaskConnector` | required `get`, `cancel`, `update`; `@LegacyApi` optional `list`, `awaitResult` | [`tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/tasks/TaskConnector.java:22-159`](https://github.com/tachyonmcp/tachyon/blob/5bee50aa/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/tasks/TaskConnector.java#L22-L159) |
 | `TaskSnapshot` | taskId, status, timestamps, `revision`, pollInterval, result/error, meta; factories `working/inputRequired/completed/failed/cancelled` | `.../tasks/TaskSnapshot.java:20-202` |
 | `TaskState` | `SUBMITTED, REJECTED*, AUTH_REQUIRED, WORKING, INPUT_REQUIRED, COMPLETED*, FAILED*, CANCELLED*, UNKNOWN*` (*terminal) | `.../tasks/TaskState.java:26-47` |
 | `TaskSupport` | tool-level `FORBIDDEN / OPTIONAL / REQUIRED` | `.../tasks/TaskSupport.java:20-36` |
 | `Tasks` (façade) | `publish`, `get`, `remove`, `reportProgress` | `.../tasks/Tasks.java:11-41` |
-| `DefaultTaskRegistry` | cache + notifications + TTL janitor | [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/features/tasks/DefaultTaskRegistry.java:25`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-core/src/main/java/dev/tachyonmcp/core/server/features/tasks/DefaultTaskRegistry.java#L25) |
-| `TasksExtension` | id `io.modelcontextprotocol/tasks`, `ALWAYS` advertised, per-request gate | `.../tasks/TasksExtension.java:13-44` |
+| `DefaultTaskRegistry` | cache + notifications + TTL janitor | [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/features/tasks/DefaultTaskRegistry.java:25`](https://github.com/tachyonmcp/tachyon/blob/5bee50aa/tachyon-core/src/main/java/dev/tachyonmcp/core/server/features/tasks/DefaultTaskRegistry.java#L25) |
+| `TasksExtension` | id `io.modelcontextprotocol/tasks`, `ALWAYS` advertised, per-request gate | `.../tasks/TasksExtension.java:12-42` |
 
 ## ⚙️ Config
 
 `capabilities { tasks(connector) }` ⇒ enabled + connector `CapabilitiesConfig.java:438-441`; enabled w/o connector ⇒ ISE `:443-447`. `TasksConfig` keepAlive default **5 min**, optional pollInterval, pageSize `TasksConfig.java:26-49`. Builder auto-adds `TasksExtension` when enabled (see [[overview]]).
 
-Startup check: any `REQUIRED` tool w/o connector ⇒ `IllegalStateException("Task-producing tools require a TaskConnector")`; `OPTIONAL` w/o connector ⇒ warn `DefaultTachyonServer.java:270-295`.
+Startup check: any `REQUIRED` tool w/o connector ⇒ `IllegalStateException("Task-producing tools require a TaskConnector")`; `OPTIONAL` w/o connector ⇒ warn `DefaultTachyonServer.java:273-298`.
 
 ## 🔁 Task-producing tool call
 
@@ -41,11 +41,11 @@ Tool returns `ToolResult.task(snapshot)` ⇒ checks (not FORBIDDEN, legacy must 
 - `reportProgress(taskId, …)` needs progressToken captured at creation else dropped `:106-121`.
 - Janitor every 30s removes terminal entries older than keepAlive `:28`, `:163-168`, `TaskEntry.java:74-78`.
 
-Notification fan-out `DefaultTachyonServer.java:474-488`: owner session (or all ACTIVE) gets `notifications/tasks/status` in its protocol's shape; plus `SubscriptionRegistry.notifyTaskStatus` → `notifications/tasks` to `subscriptions/listen` streams filtering on taskId.
+Notification fan-out `DefaultTachyonServer.java:477-491`: owner session (or all ACTIVE) gets `notifications/tasks/status` in its protocol's shape; plus `SubscriptionRegistry.notifyTaskStatus` → `notifications/tasks` to `subscriptions/listen` streams filtering on taskId.
 
 ## 🌐 Method map
 
-`TaskMethodHandlers.register` [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/features/tasks/TaskMethodHandlers.java:25-31`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-core/src/main/java/dev/tachyonmcp/core/server/features/tasks/TaskMethodHandlers.java#L25-L31)
+`TaskMethodHandlers.register` [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/features/tasks/TaskMethodHandlers.java:25-31`](https://github.com/tachyonmcp/tachyon/blob/5bee50aa/tachyon-core/src/main/java/dev/tachyonmcp/core/server/features/tasks/TaskMethodHandlers.java#L25-L31)
 
 | Method | Gate | Connector | Result |
 |---|---|---|---|
@@ -59,11 +59,11 @@ Gates thrown from `decode` as `RequestMappingException` `:33-49`.
 
 ## 🔌 Temporal integration
 
-`TemporalTaskExecutionEngine` → `connector()`; MCP task id = Workflow id; routes (`TemporalTaskRoute`) define workflow type, start args, status query, snapshot mapper, input update [`integrations/tachyon-tasks-temporal/src/main/java/dev/tachyonmcp/tasks/temporal/TemporalTaskExecutionEngine.java:29-65`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/integrations/tachyon-tasks-temporal/src/main/java/dev/tachyonmcp/tasks/temporal/TemporalTaskExecutionEngine.java#L29-L65). Test double: [`tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/TestTaskConnector.java`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/TestTaskConnector.java). See [[integrations]].
+`TemporalTaskExecutionEngine` → `connector()`; MCP task id = Workflow id; routes (`TemporalTaskRoute`) define workflow type, start args, status query, snapshot mapper, input update [`integrations/tachyon-tasks-temporal/src/main/java/dev/tachyonmcp/tasks/temporal/TemporalTaskExecutionEngine.java:29-65`](https://github.com/tachyonmcp/tachyon/blob/5bee50aa/integrations/tachyon-tasks-temporal/src/main/java/dev/tachyonmcp/tasks/temporal/TemporalTaskExecutionEngine.java#L29-L65). Test double: [`tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/TestTaskConnector.java`](https://github.com/tachyonmcp/tachyon/blob/5bee50aa/tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/TestTaskConnector.java). See [[integrations]].
 
 Related: [[feature-registries]], [[extensions]], [[protocol-versions]].
 
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/tasks.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/tasks.md) · updated 2026-09-13 · verified at [`582f9c52`](https://github.com/tachyonmcp/tachyon/commit/582f9c52) · tags [concept, tasks, experimental]</sub>
+<sub>📄 source [`.llm-wiki/concepts/tasks.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/tasks.md) · updated 2026-09-14 · verified at [`5bee50aa`](https://github.com/tachyonmcp/tachyon/commit/5bee50aa) · tags [concept, tasks, experimental]</sub>

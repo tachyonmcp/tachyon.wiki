@@ -31,7 +31,7 @@ ServiceLoader registrations:
 | kotlin | `KotlinxJsonElementFactory`, `KotlinxJsonObjectFactory` |
 | kt-schema | `KtSchemaReflectionFactory` (Class) |
 
-Server requires **exactly one** String-source `JsonSchemaFactory` else ISE `DefaultTachyonServer.java:361-379`; used to validate tool schema roots at registration `JsonSchemaUtils.java:188-204`.
+Server requires **exactly one** String-source `JsonSchemaFactory` else ISE `DefaultTachyonServer.java:364-382`; used to validate tool schema roots at registration `JsonSchemaUtils.java:188-204`.
 
 `KtSchemaResourceFactory` looks up `META-INF/kt-schema/schemas/<fqcn path>.json` on context classloader (build-time generated) [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/json/KtSchemaResourceFactory.java:40-51`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-core/src/main/java/dev/tachyonmcp/core/server/json/KtSchemaResourceFactory.java#L40-L51).
 
@@ -55,4 +55,4 @@ Related: [[feature-registries]], [[errors]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/json-layer.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/json-layer.md) · updated 2026-09-13 · verified at [`582f9c52`](https://github.com/tachyonmcp/tachyon/commit/582f9c52) · tags [concept, json, schema]</sub>
+<sub>📄 source [`.llm-wiki/concepts/json-layer.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/json-layer.md) · updated 2026-09-14 · verified at [`582f9c52`](https://github.com/tachyonmcp/tachyon/commit/582f9c52) · tags [concept, json, schema]</sub>

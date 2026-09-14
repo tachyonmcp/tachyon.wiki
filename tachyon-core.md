@@ -25,7 +25,7 @@ Verdict: the runtime. ~190 main files. Deps: `slf4j-api`, `netty-codec-http`, `n
 
 ## 🧠 Who holds what
 
-- `DefaultTachyonServer` = state + registries + `methodHandlers` map + pending server→client requests + session manager + event store + extensions; implements `ServerEngine` **and** `ExtensionContext` [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java:94-124`](https://github.com/tachyonmcp/tachyon/blob/5821ad56/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java#L94-L124).
+- `DefaultTachyonServer` = state + registries + `methodHandlers` map + pending server→client requests + session manager + event store + extensions; implements `ServerEngine` **and** `ExtensionContext` [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java:96-127`](https://github.com/tachyonmcp/tachyon/blob/5821ad56/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java#L96-L127).
 - `McpDispatcher` = per-request flow, one per `McpChannelInitializer` (i.e. per server start) `McpChannelInitializer.java` ctor.
 - `DefaultDispatchContext` = per request: delegates channel state, adds engine, request id, outbound stream, observation, notifications impl [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/session/DefaultDispatchContext.java:30-273`](https://github.com/tachyonmcp/tachyon/blob/5821ad56/tachyon-core/src/main/java/dev/tachyonmcp/core/server/session/DefaultDispatchContext.java#L30-L273).
 
@@ -50,4 +50,4 @@ Verdict: the runtime. ~190 main files. Deps: `slf4j-api`, `netty-codec-http`, `n
 
 ---
 
-<sub>📄 source [`.llm-wiki/modules/tachyon-core.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/tachyon-core.md) · updated 2026-09-13 · verified at [`5821ad56`](https://github.com/tachyonmcp/tachyon/commit/5821ad56) · tags [module, core]</sub>
+<sub>📄 source [`.llm-wiki/modules/tachyon-core.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/tachyon-core.md) · updated 2026-09-14 · verified at [`5821ad56`](https://github.com/tachyonmcp/tachyon/commit/5821ad56) · tags [module, core]</sub>

@@ -27,7 +27,7 @@ Verdict: `ServerBuilder` exposes grouped `Consumer<X.Builder>` configurers + sho
 | Setting | Default | Proof |
 |---|---|---|
 | host | `127.0.0.1` | `NetworkConfig.java:73` |
-| port | `-1` unset ⇒ `start()` ISE; `0` = ephemeral | `:74`, `DefaultTachyonServer.java:392-394` |
+| port | `-1` unset ⇒ `start()` ISE; `0` = ephemeral | `:74`, `DefaultTachyonServer.java:395-397` |
 | endpoint | `/mcp` | `:75` |
 | reader idle / writer idle | 60s / 5min | `:76-77` |
 | heartbeat | 15s (≤0 disables) | `:78` |
@@ -59,4 +59,4 @@ Related: [[overview]], [[sessions]], [[observability]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/configuration.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/configuration.md) · updated 2026-09-13 · verified at [`582f9c52`](https://github.com/tachyonmcp/tachyon/commit/582f9c52) · tags [concept, config, builder]</sub>
+<sub>📄 source [`.llm-wiki/concepts/configuration.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/configuration.md) · updated 2026-09-14 · verified at [`582f9c52`](https://github.com/tachyonmcp/tachyon/commit/582f9c52) · tags [concept, config, builder]</sub>

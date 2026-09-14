@@ -31,7 +31,7 @@ Mode `OFF` ⇒ registration silently skipped (debug log) in every registry.
 
 ## 🎚️ Capability resolution
 
-`DefaultTachyonServer.resolveCapabilities` [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java:209-268`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java#L209-L268):
+`DefaultTachyonServer.resolveCapabilities` [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java:212-271`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java#L212-L271):
 - `Mode.ON` ⇒ advertise; `OFF` ⇒ no; `AUTO` ⇒ advertise iff registry non-empty (computed **per request**, so post-start registrations show up).
 - `tasks` advertised if enabled **or** any tool `taskSupport ∉ {null, FORBIDDEN}`.
 - `logging` plain boolean; `logging/setLevel` handler only registered when true `:548-550`.
@@ -74,11 +74,11 @@ Mode `OFF` ⇒ registration silently skipped (debug log) in every registry.
 
 ## 🧩 Built-in handlers
 
-`registerDefaults` `DefaultTachyonServer.java:537-551`: `initialize`, `server/discover`, `ping`, `subscriptions/listen`, tools/resources/tasks/prompts/completion handlers, optional `logging/setLevel`. `DiscoverHandler` returns supported versions desc + capabilities + identity + advertised extensions `handlers/DiscoverHandler.java:35-46`.
+`registerDefaults` `DefaultTachyonServer.java:540-554`: `initialize`, `server/discover`, `ping`, `subscriptions/listen`, tools/resources/tasks/prompts/completion handlers, optional `logging/setLevel`. `DiscoverHandler` returns supported versions desc + capabilities + identity + advertised extensions `handlers/DiscoverHandler.java:35-46`.
 
 Related: [[tasks]], [[extensions]], [[json-layer]], [[request-lifecycle]].
 
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/feature-registries.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/feature-registries.md) · updated 2026-09-13 · verified at [`582f9c52`](https://github.com/tachyonmcp/tachyon/commit/582f9c52) · tags [concept, tools, resources, prompts, completions]</sub>
+<sub>📄 source [`.llm-wiki/concepts/feature-registries.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/feature-registries.md) · updated 2026-09-14 · verified at [`582f9c52`](https://github.com/tachyonmcp/tachyon/commit/582f9c52) · tags [concept, tools, resources, prompts, completions]</sub>

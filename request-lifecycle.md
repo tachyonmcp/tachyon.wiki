@@ -7,7 +7,7 @@ Verdict: event loop parses nothing heavy. Body hop → worker executor (VT) → 
 | # | Step | Thread | Proof |
 |---|---|---|---|
 | 1 | Pipeline guards (host, endpoint, headers, Accept, aggregate) | event loop | [[netty-pipeline]] |
-| 2 | `ProtocolVersionHandler` binds `ChannelContext` for negotiated `Protocol` | event loop | [`tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/ProtocolVersionHandler.java:48`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/ProtocolVersionHandler.java#L48) |
+| 2 | `ProtocolVersionHandler` binds `ChannelContext` for negotiated `Protocol` | event loop | [`tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/ProtocolVersionHandler.java:48`](https://github.com/tachyonmcp/tachyon/blob/5bee50aa/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/ProtocolVersionHandler.java#L48) |
 | 3 | 2026-07-28 only: `RequestValidationHandler` + `ExtensionNegotiationHandler` peek body | event loop | [[protocol-versions]] |
 | 4 | First request on channel hits `McpInitializationHandler`; non-`initialize` → fires `OperationStarted.STATELESS`, forwards to `McpOperationHandler` | event loop | `McpInitializationHandler.java:84-102`, `:321-338` |
 | 5 | `handlePost`: capture interaction ctx **synchronously** (pipelined next request may rebind), `body.retain()`, `runAsync(parseAndDispatchPost, executor)` | EL → VT | `McpOperationHandler.java:115-147` |
@@ -31,7 +31,7 @@ Verdict: event loop parses nothing heavy. Body hop → worker executor (VT) → 
 - **Session bypass** when `server.isStateless()` **or** `!protocol.supportsSessions()` (2026-07-28) **or** pre-session `ping` `:281-292`.
 - Stateful, no `MCP-Session-Id` ⇒ `DispatchResult.Status(400)` `:294-298`; unknown ⇒ `Status(404)` `:300-305`.
 - Session `CLOSED` ⇒ invalid request; `INITIALIZING` ⇒ only `ping` `:313-320`.
-- `lookupHandler`: method owned by extension ⇒ extension must be enabled on ctx, and `_meta.<extId>` present if `requiresMetaEnvelope()` — else `methodNotFound` `:331-342`. See [[extensions]].
+- Handler resolved first (`server.getHandler`, none ⇒ `methodNotFound`); then `extensionNegotiationRejection` for extension-owned methods: `REQUIRED` + undeclared ⇒ missing required client capability, declared but no `_meta.<extId>` (if `requiresMetaEnvelope()`) ⇒ invalid params; `OPTIONAL` ⇒ no check `:286-294`, `:326-334`, `:345-360`. See [[extensions]].
 
 ## 📨 Result shapes
 
@@ -54,13 +54,13 @@ Handler return value `ServerError` ⇒ error envelope (not exception) `:482-488`
 
 ## 🧱 Handler contract
 
-`RpcMethodHandler` [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/RpcMethodHandler.java:27`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-core/src/main/java/dev/tachyonmcp/core/server/RpcMethodHandler.java#L27): `decode(ctx, rawParams)` single seam (throw `RequestMappingException` for gating), `handle` sync, `handleAsync` default wraps sync. Runs on VT; no `synchronized` (`:14-25`).
+`RpcMethodHandler` [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/RpcMethodHandler.java:27`](https://github.com/tachyonmcp/tachyon/blob/5bee50aa/tachyon-core/src/main/java/dev/tachyonmcp/core/server/RpcMethodHandler.java#L27): `decode(ctx, rawParams)` single seam (throw `RequestMappingException` for gating), `handle` sync, `handleAsync` default wraps sync. Runs on VT; no `synchronized` (`:14-25`).
 
-Feature handlers (tools/prompts/resources/completions) all use `HandlerFutures.invokeAndMap(nullMsg, invocation, executor, mapper)` [`tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/HandlerFutures.java:120`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/HandlerFutures.java#L120) → null stage ⇒ NPE ⇒ error; completion hopped back to executor unless already done (`completeOn` `:78`).
+Feature handlers (tools/prompts/resources/completions) all use `HandlerFutures.invokeAndMap(nullMsg, invocation, executor, mapper)` [`tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/HandlerFutures.java:120`](https://github.com/tachyonmcp/tachyon/blob/5bee50aa/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/HandlerFutures.java#L120) → null stage ⇒ NPE ⇒ error; completion hopped back to executor unless already done (`completeOn` `:78`).
 
 Related: [[sse-streams]], [[concurrency]], [[feature-registries]].
 
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/request-lifecycle.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/request-lifecycle.md) · updated 2026-09-13 · verified at [`582f9c52`](https://github.com/tachyonmcp/tachyon/commit/582f9c52) · tags [concept, dispatch]</sub>
+<sub>📄 source [`.llm-wiki/concepts/request-lifecycle.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/request-lifecycle.md) · updated 2026-09-14 · verified at [`5bee50aa`](https://github.com/tachyonmcp/tachyon/commit/5bee50aa) · tags [concept, dispatch]</sub>

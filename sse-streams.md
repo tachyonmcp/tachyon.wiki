@@ -33,7 +33,7 @@ Verdict: two stream kinds. **POST-SSE** = per-request, lazy: JSON response unles
 
 ## ⏪ Replay
 
-`SseManager.replayEvents` `sse/SseManager.java:94-111`: parse `<n>[#<key>]`, take all session events, keep `sseId > n` **and** `streamKey == key` (null = GET stream), convert via `ServerEngine.toSseEvent` (request/cancel events skipped) [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/internal/ServerEngine.java:166-186`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-core/src/main/java/dev/tachyonmcp/core/server/internal/ServerEngine.java#L166-L186), stop when `session.send` false (throttled/closed).
+`SseManager.replayEvents` `sse/SseManager.java:94-111`: parse `<n>[#<key>]`, take all session events, keep `sseId > n` **and** `streamKey == key` (null = GET stream), convert via `ServerEngine.toSseEvent` (request/cancel events skipped) [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/internal/ServerEngine.java:169-189`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-core/src/main/java/dev/tachyonmcp/core/server/internal/ServerEngine.java#L169-L189), stop when `session.send` false (throttled/closed).
 
 ## 🫀 Keep-alive math
 
@@ -50,4 +50,4 @@ Related: [[sessions]], [[request-lifecycle]], [[concurrency]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/sse-streams.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/sse-streams.md) · updated 2026-09-13 · verified at [`582f9c52`](https://github.com/tachyonmcp/tachyon/commit/582f9c52) · tags [concept, transport, sse]</sub>
+<sub>📄 source [`.llm-wiki/concepts/sse-streams.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/sse-streams.md) · updated 2026-09-14 · verified at [`582f9c52`](https://github.com/tachyonmcp/tachyon/commit/582f9c52) · tags [concept, transport, sse]</sub>

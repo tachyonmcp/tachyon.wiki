@@ -26,7 +26,7 @@ Listener throwing on interrupted thread ⇒ rethrown, else warn `:177-182`.
 
 ## 🐢 Slow requests
 
-`observability { slowRequestLogging(); slowRequestThreshold(d) }` → `HandlerWatchdog` DEBUG log after threshold + WARN on slow POST response `McpDispatcher.java:376-381`, `McpOperationHandler.java:359-388`.
+`observability { slowRequestLogging(); slowRequestThreshold(d) }` → `HandlerWatchdog` DEBUG log after threshold + WARN on slow POST response `McpDispatcher.java:393-398`, `McpOperationHandler.java:359-388`.
 
 ## 📈 OpenTelemetry bridge
 
@@ -39,4 +39,4 @@ Related: [[request-lifecycle]], [[integrations]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/observability.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/observability.md) · updated 2026-09-13 · verified at [`582f9c52`](https://github.com/tachyonmcp/tachyon/commit/582f9c52) · tags [concept, observability, otel]</sub>
+<sub>📄 source [`.llm-wiki/concepts/observability.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/observability.md) · updated 2026-09-14 · verified at [`582f9c52`](https://github.com/tachyonmcp/tachyon/commit/582f9c52) · tags [concept, observability, otel]</sub>

@@ -4,13 +4,14 @@ Verdict: optional add-ons built only on public SPI. Main piece = **Skills extens
 
 ## 🎓 SkillsExtension
 
-[`tachyon-extensions/src/main/java/dev/tachyonmcp/extensions/skills/SkillsExtension.java`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-extensions/src/main/java/dev/tachyonmcp/extensions/skills/SkillsExtension.java)
+[`tachyon-extensions/src/main/java/dev/tachyonmcp/extensions/skills/SkillsExtension.java`](https://github.com/tachyonmcp/tachyon/blob/5bee50aa/tachyon-extensions/src/main/java/dev/tachyonmcp/extensions/skills/SkillsExtension.java)
 
 | Aspect | Value | Proof |
 |---|---|---|
 | id | `io.modelcontextprotocol/skills` | `:46` |
 | advertise | `ALWAYS`, settings `{directoryRead: true}` | `:88-95` |
-| `_meta` envelope | **not required** | `:83-85` (fix `582f9c52`) |
+| `_meta` envelope | **not required** | `:88-90` (fix `582f9c52`) |
+| negotiation | builder `negotiation(...)`, **default `OPTIONAL`** (serves undeclared clients, e.g. MCP Inspector; same advertisement); `REQUIRED` ⇒ undeclared ⇒ missing required client capability: -32003 (2025-11-25), -32021 + HTTP 400 (2026-07-28) | `:93-95`, `:273`, `:332-335`; codes `v2025_11_25/codecs/McpResponseMapper.java:98`, `v2026_07_28/codecs/McpResponseMapper.java:117` |
 | bootstrap | every skill file → resource (`SKILL.md` named by frontmatter `name` + `description`); text vs blob by `MimeTypes.isText` | `:102-132` |
 | methods | `skills/list` (no pagination; `ttlMs`, `cacheScope`), `skills/get {uri}`, `resources/directory/read {uri}` (children with `inode/directory`) | `:119-175` |
 | builder | `registry(...)`, `cacheTtlMs ≥ 0`, `cacheScope public|private` | `:258-314` |
@@ -35,11 +36,11 @@ Validation `SkillsScanner.buildSkill`: `SKILL.md` required, YAML frontmatter (Sn
 
 ## 🧪 Tests
 
-`SkillsExtensionTest`, `SkillsExtensionE2eTest`, registry/parser/ignore tests; fixtures `tachyon-extensions/src/test/data/skills/`, `src/test/resources/skills/`. Example app [`examples/mcp-skills`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/examples/mcp-skills).
+`SkillsExtensionTest`, `SkillsExtensionE2eTest`, registry/parser/ignore tests; fixtures `tachyon-extensions/src/test/data/skills/`, `src/test/resources/skills/`. Example app [`examples/mcp-skills`](https://github.com/tachyonmcp/tachyon/blob/5bee50aa/examples/mcp-skills).
 
 Related: [[extensions]].
 
 
 ---
 
-<sub>📄 source [`.llm-wiki/modules/tachyon-extensions.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/tachyon-extensions.md) · updated 2026-09-13 · verified at [`582f9c52`](https://github.com/tachyonmcp/tachyon/commit/582f9c52) · tags [module, extensions, skills]</sub>
+<sub>📄 source [`.llm-wiki/modules/tachyon-extensions.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/tachyon-extensions.md) · updated 2026-09-14 · verified at [`5bee50aa`](https://github.com/tachyonmcp/tachyon/commit/5bee50aa) · tags [module, extensions, skills]</sub>
