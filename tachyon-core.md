@@ -1,19 +1,20 @@
 # ⚙️ tachyon-core
 
-Verdict: the runtime. ~190 main files. Deps: `slf4j-api`, `netty-codec-http`, `netty-handler`, `jackson-databind` 3, `json-schema-validator` (networknt), `tachyon-api` ([`tachyon-core/pom.xml:29-46`](https://github.com/tachyonmcp/tachyon/blob/5821ad56/tachyon-core/pom.xml#L29-L46)). Generates protocol wire models at build (ts2java).
+Verdict: the runtime. ~190 main files. Deps: `slf4j-api`, `netty-codec-http`, `netty-handler`, `jackson-databind` 3, `json-schema-validator` (networknt), `tachyon-api` (`pom.xml`). Generates protocol wire models at build (ts2java).
 
 ## 🗂️ Package map (`tachyon-core/src/main/java/dev/tachyonmcp/core/`)
 
 | Package | Holds | Page |
 |---|---|---|
-| `server` | `TachyonServer`, `ServerBuilder`, `DefaultServerBuilder`, `DefaultTachyonServer` (engine impl, 1039 lines), `McpDispatcher`, `RpcMethodHandler`, `OutboundSseStream*`, `AnnotationContext`, `HandlerWatchdog` | [[overview]], [[request-lifecycle]] |
+| `server` | `TachyonServer`, `ServerBuilder`, `DefaultServerBuilder`, `DefaultTachyonServer`, `McpDispatcher`, `RpcMethodHandler`, `OutboundSseStream*`, `AnnotationContext`, `HandlerWatchdog` | [[overview]], [[request-lifecycle]] |
+| `server.annotations` | `TachyonAnnotationProvider`, `MethodInvoker`, `ResultMappers` | [[declarative-configuration]] |
 | `server.internal` | `ServerEngine` SPI, `OperationTracker`, `AbstractJanitor`, `NotificationLogSupport` | [[concurrency]] |
 | `server.config` | config records + builders | [[configuration]] |
 | `server.domain` | `ServerErrors`, `InitializeResponse`, `MissingRequiredClientCapabilityException` | [[errors]] |
 | `server.handlers` | `InitializeHandler`, `DiscoverHandler`, `PingHandler`, `EmptyResultHandler`, `LoggingHandlers`, `SubscriptionsListenHandler`, `ExtensionNegotiator` | [[feature-registries]], [[extensions]] |
 | `server.features.*` | registries + `*MethodHandlers` for tools/resources/prompts/completions/tasks/subscriptions; `AbstractRegistry`, `Pagination`, `ChangeSupport`, `ListRequests` | [[feature-registries]], [[tasks]] |
 | `server.session` | `SessionManager`, stores, `SessionEvent`, `DispatchContext`, `DefaultDispatchContext`, `NoopInteractionContext`, `WireClientContext` | [[sessions]] |
-| `server.json` | Jackson factories, `JsonUtils`, `JsonSchemaUtils`, networknt validator, `KtSchemaResourceFactory`, `MapJsonFactory` | [[json-layer]] |
+| `server.json` | Jackson factories, `JsonUtils`, `JsonSchemaUtils`, networknt validator, `KtSchemaResourceFactory`, `JavaTypeSchemaFactory`/`JavaTypeSchemas`, `MapJsonFactory` | [[json-layer]] |
 | `server.observability` | `Observation`, listener/scope/info/outcome, `CapturedPayload` | [[observability]] |
 | `runtime` | `Session`, `SessionState`, `ChannelContext`, `DefaultChannelContext`, `InteractionEvent`, `SseConnection`, `SseEvent`, `Backpressure` | [[sessions]] |
 | `protocol` | `Protocol`, `Protocols`, `ProtocolRequestMapper`, `ProtocolResponseMapper`, `ProtocolMappers`, `RequestMappingException` | [[protocol-versions]] |
@@ -25,9 +26,11 @@ Verdict: the runtime. ~190 main files. Deps: `slf4j-api`, `netty-codec-http`, `n
 
 ## 🧠 Who holds what
 
-- `DefaultTachyonServer` = state + registries + `methodHandlers` map + pending server→client requests + session manager + event store + extensions; implements `ServerEngine` **and** `ExtensionContext` [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java:96-127`](https://github.com/tachyonmcp/tachyon/blob/5821ad56/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java#L96-L127).
-- `McpDispatcher` = per-request flow, one per `McpChannelInitializer` (i.e. per server start) `McpChannelInitializer.java` ctor.
-- `DefaultDispatchContext` = per request: delegates channel state, adds engine, request id, outbound stream, observation, notifications impl [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/session/DefaultDispatchContext.java:30-273`](https://github.com/tachyonmcp/tachyon/blob/5821ad56/tachyon-core/src/main/java/dev/tachyonmcp/core/server/session/DefaultDispatchContext.java#L30-L273).
+- Annotation registration, binding, and proxy invocation: [[declarative-configuration]].
+
+- [DefaultTachyonServer](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java) = state + registries + `methodHandlers` map + pending server→client requests + session manager + event store + extensions; implements [ServerEngine](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/internal/ServerEngine.java) **and** [ExtensionContext](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/ExtensionContext.java) [DefaultTachyonServer](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java).
+- [McpDispatcher](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/McpDispatcher.java) = per-request flow, one per [McpChannelInitializer](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpChannelInitializer.java) (i.e. per server start) `McpChannelInitializer.java` ctor.
+- [DefaultDispatchContext](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/session/DefaultDispatchContext.java) = per request: delegates channel state, adds engine, request id, outbound stream, observation, notifications impl [DefaultDispatchContext](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/session/DefaultDispatchContext.java).
 
 ## 📦 Resources
 
@@ -38,7 +41,7 @@ Verdict: the runtime. ~190 main files. Deps: `slf4j-api`, `netty-codec-http`, `n
 
 1. Mapper method on `ProtocolRequestMapper` (impl once in `AbstractMcpRequestMapper`, override per version only if shape differs) and `ProtocolResponseMapper` (+ both version impls).
 2. `RpcMethodHandler` record in `server.features.<x>` `*MethodHandlers.register(map, …)` or `server.handlers`.
-3. Wire in `DefaultTachyonServer.registerDefaults` `:537-551`.
+3. Wire in [DefaultTachyonServer#registerDefaults](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java).
 4. 2026-07-28 name/uri header rule? update `RequestValidationHandler.NAME_REQUIRED_METHODS`.
 5. Capability flag? `resolveCapabilities` + `ServerInfoMapper` both versions.
 6. e2e test per protocol package → [[testing]].
@@ -50,4 +53,4 @@ Verdict: the runtime. ~190 main files. Deps: `slf4j-api`, `netty-codec-http`, `n
 
 ---
 
-<sub>📄 source [`.llm-wiki/modules/tachyon-core.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/tachyon-core.md) · updated 2026-09-14 · verified at [`5821ad56`](https://github.com/tachyonmcp/tachyon/commit/5821ad56) · tags [module, core]</sub>
+<sub>📄 source [`.llm-wiki/modules/tachyon-core.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/tachyon-core.md) · updated 2026-09-15 · verified at [`9eec1092`](https://github.com/tachyonmcp/tachyon/commit/9eec1092) · tags [module, core]</sub>

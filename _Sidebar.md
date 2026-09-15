@@ -19,6 +19,7 @@
 - [[json-layer]]
 - [[errors]]
 - [[concurrency]]
+- [[declarative-configuration]]
 - [[configuration]]
 - [[security-guards]]
 - [[observability]]
@@ -32,4 +33,5 @@
 - [[tachyon-extensions]]
 - [[tachyon-testkit]]
 - [[integrations]]
+- [[spring-boot]]
 - [[testing]]

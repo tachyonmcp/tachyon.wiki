@@ -4,13 +4,13 @@ Verdict: published test library. Raw JDK `HttpClient` MCP clients per protocol v
 
 | Type | Role | Proof |
 |---|---|---|
-| `McpClient` (abstract, `Closeable`) | `initialize`, `sendInitialized`, `post(...)` (+ headers, session), `postWithOrigin`, `ping`, `notify`, `sendRpc`, `sendStreamingRequest`, `openPostStream`, `openGetStream(lastEventId)`, `awaitNotification`, `getTask` | [`tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/McpClient.java:37-516`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/McpClient.java#L37-L516) |
-| `Mcp20251125Client(port|uri)` | 2025-11-25 headers | `Mcp20251125Client.java:10-36` |
-| `Mcp20260728Client(port|uri)` | `withExtensions(map)`, `discover()`, `_meta` injection, `initialize()` no-op-ish | `Mcp20260728Client.java:20-117` |
-| `SseStream` | reactive subscriber of `SseFrame`s: `await(pred, timeout)`, `awaitFirstEventId`, `assertNoneArrived`, `received`, `rawResponse` | `SseStream.java:38-332` |
-| `JsonRpcResponseAssert` | `isSuccess().hasId/hasResult/hasTextContent/hasStructuredContent/isToolError/hasResultType`, `isJsonRpcError().hasErrorCode/hasHttpStatusCode/isMethodNotFound/...` | `JsonRpcResponseAssert.java:15-389` |
-| `McpHttpResponseAssert` | `hasStatus`, `isRejectedWith(status, body)` | `McpHttpResponseAssert.java:21-87` |
-| `DiscoverResponseAssert` | `isSuccess().hasCapabilities(json)` | `DiscoverResponseAssert.java:11-49` |
+| `McpClient` (abstract, `Closeable`) | `initialize`, `sendInitialized`, `post(...)` (+ headers, session), `postWithOrigin`, `ping`, `notify`, `sendRpc`, `sendStreamingRequest`, `openPostStream`, `openGetStream(lastEventId)`, `awaitNotification`, `getTask` | `McpClient` |
+| `Mcp20251125Client(port\|uri)` | 2025-11-25 headers | `Mcp20251125Client` |
+| `Mcp20260728Client(port\|uri)` | `withExtensions(map)`, `discover()`, `_meta` injection, `initialize()` no-op-ish | `Mcp20260728Client` |
+| `SseStream` | reactive subscriber of `SseFrame`s: `await(pred, timeout)`, `awaitFirstEventId`, `assertNoneArrived`, `received`, `rawResponse` | `SseStream` |
+| `JsonRpcResponseAssert` | `isSuccess().hasId/hasResult/hasTextContent/hasStructuredContent/isToolError/hasResultType`, `isJsonRpcError().hasErrorCode/hasHttpStatusCode/isMethodNotFound/...` | `JsonRpcResponseAssert` |
+| `McpHttpResponseAssert` | `hasStatus`, `isRejectedWith(status, body)` | `McpHttpResponseAssert` |
+| `DiscoverResponseAssert` | `isSuccess().hasCapabilities(json)` | `DiscoverResponseAssert` |
 | `McpTestServers`, `McpTestClients`, `McpTestClientBuilder` | factories | `McpTestServers.java`, `McpTestClients.java` |
 | `TestTaskConnector` | in-memory `TaskConnector` | `TestTaskConnector.java` |
 | `TestObservationListener` | records observations | `TestObservationListener.java` |
@@ -20,4 +20,4 @@ Related: [[testing]], [[tasks]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/modules/tachyon-testkit.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/tachyon-testkit.md) · updated 2026-09-13 · verified at [`582f9c52`](https://github.com/tachyonmcp/tachyon/commit/582f9c52) · tags [module, testing]</sub>
+<sub>📄 source [`.llm-wiki/modules/tachyon-testkit.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/tachyon-testkit.md) · updated 2026-09-15 · verified at [`9eec1092`](https://github.com/tachyonmcp/tachyon/commit/9eec1092) · tags [module, testing]</sub>

@@ -4,81 +4,83 @@ Verdict: each MCP feature = public façade in `tachyon-api` (`Tools`, `Resources
 
 ## 📋 Registration API shape
 
-Rule set lives in [`docs/architecture/guidance.md`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/docs/architecture/guidance.md) (AGENTS.md mandates reading it before changing SAMs/registry names). Observed in code:
+`TachyonServer.annotations(...)` (see [[declarative-configuration]]) feeds annotated objects into these same registries with configured codecs, after construction ([DefaultTachyonServer#annotations](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java)). Used by Spring after singleton initialization; [[spring-boot]].
+
+Rule set lives in [`docs/architecture/guidance.md`](https://github.com/tachyonmcp/tachyon/blob/9eec1092/docs/architecture/guidance.md) (AGENTS.md mandates reading it before changing SAMs/registry names). Observed in code:
 
 | Façade | Sync SAM | Async SAM | Extras | Proof |
 |---|---|---|---|---|
-| `Tools` | `ToolFn` (throws) | `AsyncToolFn` | typed `register(Class<I>,Class<O>, …, TypedToolFn)` auto-generates schemas via `JsonSchema.generate` | [`tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/tools/Tools.java:20-160`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/tools/Tools.java#L20-L160) |
-| `Resources` | `ResourceFn` | `AsyncResourceFn` | templates, `unregisterByUri`, `findByUri`, `notifyResourceUpdated` | `.../resources/Resources.java:12-200` |
-| `Prompts` | `PromptFn` | `AsyncPromptFn` | static `List<PromptMessage>` overload | `.../prompts/Prompts.java:13-106` |
-| `Completions` | `CompletionFn` | `AsyncCompletionFn` | keyed by prompt name or uri/template | `.../completions/Completions.java:13-66` |
+| [Tools](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/tools/Tools.java) | [ToolFn](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/tools/ToolFn.java) (throws) | [AsyncToolFn](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/tools/AsyncToolFn.java) | typed `register(Class<I>,Class<O>, …, TypedToolFn)` auto-generates schemas via `JsonSchema.generate` | [Tools](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/tools/Tools.java) |
+| [Resources](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/resources/Resources.java) | [ResourceFn](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/resources/ResourceFn.java) | [AsyncResourceFn](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/resources/AsyncResourceFn.java) | templates, `unregisterByUri`, `findByUri`, `notifyResourceUpdated` | [Resources](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/resources/Resources.java) |
+| [Prompts](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/prompts/Prompts.java) | [PromptFn](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/prompts/PromptFn.java) | [AsyncPromptFn](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/prompts/AsyncPromptFn.java) | static `List<PromptMessage>` overload | [Prompts](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/prompts/Prompts.java) |
+| [Completions](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/completions/Completions.java) | [CompletionFn](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/completions/CompletionFn.java) | [AsyncCompletionFn](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/completions/AsyncCompletionFn.java) | keyed by prompt name or uri/template | [Completions](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/completions/Completions.java) |
 
 All: `register(Descriptor, fn)` + `register(Consumer<Descriptor.Builder>, fn)`, `unregister(name)`, `find(name)`, `descriptors()` (name-sorted).
 
-Sync adapters assert VT: `HandlerFutures.assumeVirtualThread()` (Java `assert`) e.g. `DefaultToolRegistry.java:60-68`, `AbstractToolHandler.handle` guardrail [`tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/tools/AbstractToolHandler.java:70-73`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/tools/AbstractToolHandler.java#L70-L73).
+Sync adapters assert VT: `HandlerFutures.assumeVirtualThread()` (Java `assert`) e.g. [DefaultToolRegistry#register](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/features/tools/DefaultToolRegistry.java), `AbstractToolHandler.handle` guardrail [AbstractToolHandler#handle](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/tools/AbstractToolHandler.java).
 
 ## 🗃️ Registries
 
 | Registry | Storage | Notes | Proof |
 |---|---|---|---|
-| `AbstractRegistry<D,R>` | `ConcurrentHashMap` by name + `ChangeSupport` | `addItem` replaces; `list(limit,cursor,filter)` name-sorted | [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/features/AbstractRegistry.java:20-172`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-core/src/main/java/dev/tachyonmcp/core/server/features/AbstractRegistry.java#L20-L172) |
-| `DefaultToolRegistry` | extends above | name `[a-zA-Z0-9_\-./]+` ≤64 (SEP-986); input schema root `type: object`; output schema object; `x-mcp-header` rules; desc > 2048 warn | `.../tools/DefaultToolRegistry.java:80-156` |
-| `DefaultPromptRegistry` | extends above | | `.../prompts/DefaultPromptRegistry.java:52-59` |
-| `DefaultResourceRegistry` | immutable `Index(byUri)` swapped under `ReentrantLock` (volatile read) + templates CHM + subscriptions CHM | **URI = identity**; same URI other name ⇒ IAE; cursor key = b64(name)+b64(uri); template dup name ⇒ IAE | `.../resources/DefaultResourceRegistry.java:60-307` |
-| `DefaultCompletionRegistry` | 2 CHMs | no change events | `.../completions/DefaultCompletionRegistry.java:24-97` |
+| `AbstractRegistry<D,R>` | `ConcurrentHashMap` by name + `ChangeSupport` | `addItem` replaces; `list(limit,cursor,filter)` name-sorted | `AbstractRegistry` |
+| `DefaultToolRegistry` | extends above | name `[a-zA-Z0-9_\-./]+` ≤64 (SEP-986); input schema root `type: object`; output schema object; `x-mcp-header` rules; desc > 2048 warn | `DefaultToolRegistry` |
+| `DefaultPromptRegistry` | extends above | | `DefaultPromptRegistry#registerAsync` |
+| `DefaultResourceRegistry` | immutable `Index(byUri)` swapped under `ReentrantLock` (volatile read) + templates CHM + subscriptions CHM | **URI = identity**; same URI other name ⇒ IAE; cursor key = b64(name)+b64(uri); template dup name ⇒ IAE | `Index` |
+| `DefaultCompletionRegistry` | 2 CHMs | no change events | `DefaultCompletionRegistry` |
 
 Mode `OFF` ⇒ registration silently skipped (debug log) in every registry.
 
 ## 🎚️ Capability resolution
 
-`DefaultTachyonServer.resolveCapabilities` [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java:212-271`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java#L212-L271):
+`DefaultTachyonServer.resolveCapabilities` `DefaultTachyonServer`:
 - `Mode.ON` ⇒ advertise; `OFF` ⇒ no; `AUTO` ⇒ advertise iff registry non-empty (computed **per request**, so post-start registrations show up).
 - `tasks` advertised if enabled **or** any tool `taskSupport ∉ {null, FORBIDDEN}`.
-- `logging` plain boolean; `logging/setLevel` handler only registered when true `:548-550`.
-- `listChanged` flags → `setupChangeListeners` broadcast `notifications/*/list_changed` to ACTIVE sessions **and** push to `subscriptions/listen` streams `:433-457`.
+- `logging` plain boolean; `logging/setLevel` handler only registered when true `DefaultTachyonServer#registerDefaults`.
+- `listChanged` flags → `setupChangeListeners` broadcast `notifications/*/list_changed` to ACTIVE sessions **and** push to `subscriptions/listen` streams `DefaultTachyonServer#host`.
 
 ## 📄 Pagination
 
-`Pagination.paginate(sorted, limit, cursor, key)` [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/features/Pagination.java:28-56`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-core/src/main/java/dev/tachyonmcp/core/server/features/Pagination.java#L28-L56): cursor = key of last item of previous page; unknown cursor ⇒ `cursorValid=false` ⇒ `invalidParams("Invalid cursor")`. Default page size 50 (`:16`), overridable per feature (`FeatureConfig.pageSize`). `resources/templates/list` not paginated (any cursor ⇒ invalid) `ResourceMethodHandlers.java:72-83`.
+`Pagination.paginate(sorted, limit, cursor, key)` `Pagination#paginate`: cursor = key of last item of previous page; unknown cursor ⇒ `cursorValid=false` ⇒ `invalidParams("Invalid cursor")`. Default page size 50 (`Pagination#DEFAULT_PAGE_SIZE`), overridable per feature (`FeatureConfig.pageSize`). `resources/templates/list` not paginated (any cursor ⇒ invalid) `ResourcesTemplatesListHandler#handle`.
 
 ## 🛠️ `tools/call` specifics
 
-`ToolMethodHandlers.ToolsCallHandler` [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/features/tools/ToolMethodHandlers.java:79-271`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-core/src/main/java/dev/tachyonmcp/core/server/features/tools/ToolMethodHandlers.java#L79-L271):
+`ToolMethodHandlers.ToolsCallHandler` `ToolsCallHandler`:
 - Unknown or extension-disabled tool ⇒ `invalidParams("Unknown tool: …")` (hides extension tools).
 - Input schema violations ⇒ invalid params with joined errors.
-- Emits DEBUG log `tachyon.tools` started/completed (visible only if log level permits) `:267-270`.
-- `ToolResult` sealed: `Success | Error | InputRequired | Task` [`tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/tools/ToolResult.java:19-322`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-api/src/main/java/dev/tachyonmcp/api/server/features/tools/ToolResult.java#L19-L322).
-- `Success.structuredValue` POJO serialized via `PayloadSerializer` → `JsonDocument`, then output schema validation; violation ⇒ `ToolResult.error(msg)` (tool-level error, not JSON-RPC), outcome `PayloadFailure` `:227-250`.
+- Emits DEBUG log `tachyon.tools` started/completed (visible only if log level permits) `ToolsCallHandler#sendLogging`.
+- `ToolResult` sealed: `Success | Error | InputRequired | Task` `ToolResult`.
+- `Success.structuredValue` POJO serialized via `PayloadSerializer` → `JsonDocument`, then output schema validation; violation ⇒ `ToolResult.error(msg)` (tool-level error, not JSON-RPC), outcome `PayloadFailure` `OperationOutcome`.
 - Exceptions: `InvalidArgumentException` ⇒ invalid params with message; bare `IllegalArgumentException` ⇒ "Invalid params" (message hidden); else internal error → [[errors]].
 - Task path → [[tasks]].
 
 ## 📚 Resources specifics
 
-- `resources/read`: invalid URI (blank, >8192, `URISyntaxException`) ⇒ invalid params; exact URI match first, then **most specific template** (longest literal after stripping `{…}`, tie → name) `DefaultResourceRegistry.java:101-111`, `:368-386`; not found ⇒ `RESOURCE_NOT_FOUND` with `{uri}` data.
-- Template parsing: RFC 6570-ish `UriTemplate` ([`tachyon-api/src/main/java/dev/tachyonmcp/api/server/domain/UriTemplate.java:46`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-api/src/main/java/dev/tachyonmcp/api/server/domain/UriTemplate.java#L46)) → `Map<String, UriTemplateValue>`.
-- `resources/subscribe|unsubscribe` need session; `notifyResourceUpdated(uri)` → subscribed sessions + `subscriptions/listen` streams; dead session ids pruned lazily `DefaultResourceRegistry.java:401-451`.
-- MIME guessing from bundled `mime-types.csv` (`ext,mime,isText`) `.../resources/MimeTypes.java:24-89`.
+- `resources/read`: invalid URI (blank, >8192, `URISyntaxException`) ⇒ invalid params; exact URI match first, then **most specific template** (longest literal after stripping `{…}`, tie → name) `DefaultResourceRegistry#isValidResourceUri`, `DefaultResourceRegistry#matchTemplate`; not found ⇒ `RESOURCE_NOT_FOUND` with `{uri}` data.
+- Template parsing: RFC 6570-ish `UriTemplate` (`UriTemplate#create`) → `Map<String, UriTemplateValue>`.
+- `resources/subscribe|unsubscribe` need session; `notifyResourceUpdated(uri)` → subscribed sessions + `subscriptions/listen` streams; dead session ids pruned lazily `DefaultResourceRegistry`.
+- MIME guessing from bundled `mime-types.csv` (`ext,mime,isText`) `MimeTypes`.
 
 ## 🗣️ Prompts / completions specifics
 
-- `prompts/get`: prompt `inputSchema` (derived from arguments) validated with input validator `PromptMethodHandlers.java:91-100`; result `PromptResult.Messages | InputRequired`.
-- `completion/complete`: no handler ⇒ empty result (not error); >100 values truncated + `hasMore=true` `CompletionMethodHandlers.java:34`, `:78-91`.
+- `prompts/get`: prompt `inputSchema` (derived from arguments) validated with input validator `PromptsGetHandler#handleAsync`; result `PromptResult.Messages | InputRequired`.
+- `completion/complete`: no handler ⇒ empty result (not error); >100 values truncated + `hasMore=true` `CompletionCompleteHandler#MAX_VALUES`, `CompletionCompleteHandler#handleAsync`.
 
 ## 📡 subscriptions/listen (2026-07-28)
 
-`SubscriptionsListenHandler` [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/handlers/SubscriptionsListenHandler.java:44-92`](https://github.com/tachyonmcp/tachyon/blob/582f9c52/tachyon-core/src/main/java/dev/tachyonmcp/core/server/handlers/SubscriptionsListenHandler.java#L44-L92) + `SubscriptionRegistry` `.../features/subscriptions/SubscriptionRegistry.java`:
+`SubscriptionsListenHandler` `SubscriptionsListenHandler` + `SubscriptionRegistry` `.../features/subscriptions/SubscriptionRegistry.java`:
 - Only when mapper `supportsSubscriptionsListen`; `taskIds` filter needs tasks extension.
-- `activate` under lock: register + ack `notifications/subscriptions/acknowledged` as **first** event (SEP-2575) `:66-82`.
+- `activate` under lock: register + ack `notifications/subscriptions/acknowledged` as **first** event (SEP-2575) `SubscriptionRegistry#activate`.
 - Returned future lives whole stream; observation completes early with `StreamEstablished`.
-- Disconnect ⇒ remove + cancel; shutdown `closeAll` ⇒ graceful `resultType: complete` result `:166-178`.
+- Disconnect ⇒ remove + cancel; shutdown `closeAll` ⇒ graceful `resultType: complete` result `SubscriptionRegistry#closeAll`.
 
 ## 🧩 Built-in handlers
 
-`registerDefaults` `DefaultTachyonServer.java:540-554`: `initialize`, `server/discover`, `ping`, `subscriptions/listen`, tools/resources/tasks/prompts/completion handlers, optional `logging/setLevel`. `DiscoverHandler` returns supported versions desc + capabilities + identity + advertised extensions `handlers/DiscoverHandler.java:35-46`.
+`registerDefaults` `DefaultTachyonServer#registerDefaults`: `initialize`, `server/discover`, `ping`, `subscriptions/listen`, tools/resources/tasks/prompts/completion handlers, optional `logging/setLevel`. `DiscoverHandler` returns supported versions desc + capabilities + identity + advertised extensions `DiscoverHandler#handle`.
 
 Related: [[tasks]], [[extensions]], [[json-layer]], [[request-lifecycle]].
 
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/feature-registries.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/feature-registries.md) · updated 2026-09-14 · verified at [`582f9c52`](https://github.com/tachyonmcp/tachyon/commit/582f9c52) · tags [concept, tools, resources, prompts, completions]</sub>
+<sub>📄 source [`.llm-wiki/concepts/feature-registries.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/feature-registries.md) · updated 2026-09-15 · verified at [`9eec1092`](https://github.com/tachyonmcp/tachyon/commit/9eec1092) · tags [concept, tools, resources, prompts, completions]</sub>
