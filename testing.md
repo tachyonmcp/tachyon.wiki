@@ -6,7 +6,7 @@ Verdict: E2E-first (AGENTS.md). Real server on port 0, clients = official MCP Ja
 
 | Want | Command |
 |---|---|
-| all + lint + revapi (CI) | `make ci` (CI matrix runs this [`.github/workflows/build.yml`](https://github.com/tachyonmcp/tachyon/blob/9eec1092/.github/workflows/build.yml)) |
+| all + lint + revapi (CI) | `make ci` (CI matrix runs this [`.github/workflows/build.yml`](https://github.com/tachyonmcp/tachyon/blob/210237ec/.github/workflows/build.yml)) |
 | unit + e2e | `make test` |
 | one module | `mvn -q test -pl tachyon-core -am` |
 | Kotlin | `mvn test -pl tachyon-kotlin -am` |
@@ -28,11 +28,24 @@ Pattern: abstract contract in root, one subclass per protocol package → same b
 
 ## 📏 Conformance
 
-`conformance/src/test/java/dev/tachyonmcp/conformance/`: `DefaultConformanceServer` + `EdgeConformanceServer`, `*ServerConformanceTest`, `ConformanceRunner`, `ConformanceReportWriter`. Baselines [`conformance/conformance-baseline-0.1.yml`](https://github.com/tachyonmcp/tachyon/blob/9eec1092/conformance/conformance-baseline-0.1.yml), `-0.2.yml` (known failures).
+`conformance/src/test/java/dev/tachyonmcp/conformance/`: `DefaultConformanceServer` + `EdgeConformanceServer`, `*ServerConformanceTest`, `ConformanceRunner`, `ConformanceReportWriter`. Baselines [`conformance/conformance-baseline-0.1.yml`](https://github.com/tachyonmcp/tachyon/blob/210237ec/conformance/conformance-baseline-0.1.yml), `-0.2.yml` (known failures).
+
+## 🏷️ Declarative result coverage
+
+[DeclarativeResultsTest#binaryResourceEncodesRawBytesOnce](https://github.com/tachyonmcp/tachyon/blob/210237ec/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeResultsTest.java)
+reads a PNG from `@TempDir` through an annotated method. Modern-wire assertions cover complete binary
+resource contents, mixed prompt roles, explicit success/error tool results, invalid inputs, and an
+input-required form with request state. Each test owns a stateless port-0 server.
+
+[DeclarativeElicitationTest#annotatedToolCompletesClientElicitationRoundTrip](https://github.com/tachyonmcp/tachyon/blob/210237ec/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeElicitationTest.java)
+uses the MCP SDK and an isolated stateful server. All three client actions run through an annotated
+method with injected context; assertions cover the form request, tool result, and exclusion of
+context from the advertised input schema. Requests use `ElicitationRequest.builder()` and wire
+decoding constructs `ElicitationResult` through its builder.
 
 ## 🧪 Unit tests
 
-Resource registration rejects missing and extra URI-template parameters at build time ([TachyonAnnotationProviderTest#rejectsTemplateVariablesWithoutParametersAtBuildTime](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/test/java/dev/tachyonmcp/core/server/annotations/TachyonAnnotationProviderTest.java)).
+Resource registration rejects missing and extra URI-template parameters at build time ([TachyonAnnotationProviderTest#rejectsTemplateVariablesWithoutParametersAtBuildTime](https://github.com/tachyonmcp/tachyon/blob/210237ec/tachyon-core/src/test/java/dev/tachyonmcp/core/server/annotations/TachyonAnnotationProviderTest.java)).
 
 Declarative completion wire coverage runs on both protocols (`DeclarativeCompletionsTest#explicitRequestPreservesContextAndCompleteResult`): explicit request + metadata, named partial text + sibling binding, nullability, resource refs, checked failures. Invalid declarations and missing parameter-name metadata are build-time edge tests (`UnknownTemplateVariable`); Spring completion-only proxy regression lives in [[spring-boot]].
 
@@ -43,4 +56,4 @@ Related: [[tachyon-testkit]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/modules/testing.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/testing.md) · updated 2026-09-15 · verified at [`9eec1092`](https://github.com/tachyonmcp/tachyon/commit/9eec1092) · tags [module, testing, e2e, conformance]</sub>
+<sub>📄 source [`.llm-wiki/modules/testing.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/testing.md) · updated 2026-09-15 · verified at [`210237ec`](https://github.com/tachyonmcp/tachyon/commit/210237ec) · tags [module, testing, e2e, conformance]</sub>
