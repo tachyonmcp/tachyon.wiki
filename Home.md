@@ -2,6 +2,8 @@
 
 Read this first. Rules: [[CONVENTIONS]].
 
+Index into code, **not** a spec. Page vs code mismatch → code wins, fix the page. Verify every claim in code before using it.
+
 ## 🧭 Start
 
 | Page | One-liner |
@@ -46,4 +48,4 @@ Read this first. Rules: [[CONVENTIONS]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/index.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/index.md) · updated 2026-09-15 · verified at [`751331f4`](https://github.com/tachyonmcp/tachyon/commit/751331f4) · tags [meta]</sub>
+<sub>📄 source [`.llm-wiki/index.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/index.md) · updated 2026-09-17 · verified at [`b9546c38`](https://github.com/tachyonmcp/tachyon/commit/b9546c38) · tags [meta]</sub>

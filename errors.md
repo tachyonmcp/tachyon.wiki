@@ -18,7 +18,7 @@ Verdict: handlers produce protocol-neutral `ServerError(kind, message, data)` (r
 | `MISSING_REQUIRED_CLIENT_CAPABILITY` | -32003 | -32021 | 400 |
 | `UNSUPPORTED_PROTOCOL_VERSION` | -32004 | -32022 | 400 |
 
-Extension gate: `ServerErrors.missingRequiredExtension(id)` ⇒ `MISSING_REQUIRED_CLIENT_CAPABILITY`, message `Requires the '<id>' extension`, `data.requiredCapabilities.extensions.<id>:{}` [ServerErrors#missingRequiredExtension](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/src/main/java/dev/tachyonmcp/core/server/domain/ServerErrors.java). See [[extensions]].
+Extension gate: `ServerErrors.missingRequiredExtension(id)` ⇒ `MISSING_REQUIRED_CLIENT_CAPABILITY`, message `Requires the '<id>' extension`, `data.requiredCapabilities.extensions.<id>:{}` [ServerErrors#missingRequiredExtension](https://github.com/tachyonmcp/tachyon/blob/d831e9b1/tachyon-core/src/main/java/dev/tachyonmcp/core/server/domain/ServerErrors.java). See [[extensions]].
 
 2025 mapper always HTTP 200 (`JsonRpcError` default). ⚠️ `UnsupportedProtocolVersionHandler` always uses **latest** protocol mapper + HTTP 400 `UnsupportedProtocolVersionHandler#channelRead`.
 
@@ -35,13 +35,15 @@ Extension gate: `ServerErrors.missingRequiredExtension(id)` ⇒ `MISSING_REQUIRE
 
 Dispatcher-level `McpDispatcher.handleHandlerError` `McpDispatcher#handleHandlerError`: `CancellationException` ⇒ internal error + `Cancelled`; `RequestMappingException` ⇒ its error; other ⇒ `"Internal error"`. Serialization failure ⇒ `"Failed to encode response"` + `SerializationFailed` outcome `OperationOutcome`.
 
+Subscription transport failures produce `StreamFailed(causeType, cause?)`, with throwable capture gated by `exceptionDetail` [McpDispatcher#handleHandlerError](https://github.com/tachyonmcp/tachyon/blob/d831e9b1/tachyon-core/src/main/java/dev/tachyonmcp/core/server/McpDispatcher.java); see [[observability]].
+
 `tools/call` cancel ⇒ `"Tool call cancelled"` `ToolsCallHandler#handlerError`. Output-schema failure ⇒ **tool result** `isError` (not JSON-RPC error).
 
 ## 🌐 Plain HTTP responses (no JSON-RPC)
 
 | Status | When | Proof |
 |---|---|---|
-| 400 | missing `MCP-Session-Id` (stateful) ; duplicate singleton MCP header ; unparseable body (JSON parse error body) | `McpDispatcher#dispatchTrackedRequestAsync`, `McpHeaderGuardHandler#hasDuplicateSingleton` |
+| 400 | missing `MCP-Session-Id` (stateful) ; duplicate singleton MCP header ; malformed body — JSON-RPC error body, `-32700` for a JSON syntax failure or `-32600` for well-formed JSON that isn't a JSON-RPC envelope, per `JsonRpcCodec.Parse#invalidRequest` | `McpDispatcher#dispatchTrackedRequestAsync`, `McpHeaderGuardHandler#hasDuplicateSingleton`, `McpDispatcher#malformedBodyError` |
 
 ⚠️ A SEP-2243 mirror disagreeing with the body is **not** here — it is a JSON-RPC error, coded per negotiated version (400/-32020 on 2026-07-28, 200/-32001 on 2025-11-25) via `ChannelHandlerUtils#rejectWithServerError` — [[protocol-versions]].
 | 403 | DNS-rebinding guard | `DnsRebindingProtectionHandler#reject` |
@@ -57,4 +59,4 @@ Related: [[request-lifecycle]], [[security-guards]], [[protocol-versions]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/errors.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/errors.md) · updated 2026-09-17 · verified at [`1a4081f4`](https://github.com/tachyonmcp/tachyon/commit/1a4081f4) · tags [concept, errors, protocol]</sub>
+<sub>📄 source [`.llm-wiki/concepts/errors.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/errors.md) · updated 2026-09-17 · verified at [`d831e9b1`](https://github.com/tachyonmcp/tachyon/commit/d831e9b1) · tags [concept, errors, protocol]</sub>

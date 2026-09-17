@@ -19,4 +19,4 @@ Native Tachyon annotation configuration: [[declarative-configuration]]. Boot bea
 
 ---
 
-<sub>📄 source [`.llm-wiki/modules/integrations.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/integrations.md) · updated 2026-09-15 · verified at [`751331f4`](https://github.com/tachyonmcp/tachyon/commit/751331f4) · tags [module, integrations]</sub>
+<sub>📄 source [`.llm-wiki/modules/integrations.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/integrations.md) · updated 2026-09-17 · verified at [`1011a627`](https://github.com/tachyonmcp/tachyon/commit/1011a627) · tags [module, integrations]</sub>

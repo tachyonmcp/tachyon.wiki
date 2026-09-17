@@ -53,7 +53,10 @@ Verdict: one static-order pipeline per channel. Every registered `Protocol`'s ha
 | `Session` | `tachyonSession` | `ChannelHandlerUtils#SESSION_KEY` |
 | rejected flag (drop rest of request) | `tachyonRequestRejected` | `ChannelHandlerUtils` |
 | unsupported version | `unsupportedProtocolVersion` | `ProtocolVersionHandler.java` (`UNSUPPORTED_VERSION_KEY`) |
+| first abnormal close cause | `closeFailure` (`setIfAbsent`) | [ChannelHandlerUtils#markCloseFailure](https://github.com/tachyonmcp/tachyon/blob/d831e9b1/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/ChannelHandlerUtils.java) |
 | SSE heartbeat active/future | `sseHeartbeatActive` | `SseHeartbeat` |
+
+Written by `PostSseStream#closeOnWriteFailure`, `SseHeartbeat#send` and `McpOperationHandler#exceptionCaught` — [[sse-streams]].
 
 ⚠️ Keep-alive socket may carry different protocol versions (proxy pooling). 2026-07-28 always gets fresh ctx; older version keeps ctx only while version matches `ProtocolVersionHandler#channelRead`.
 
@@ -63,7 +66,7 @@ Verdict: one static-order pipeline per channel. Every registered `Protocol`'s ha
 
 ## 📤 Response helpers
 
-`ChannelHandlerUtils` [`tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/ChannelHandlerUtils.java`](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/ChannelHandlerUtils.java): `sendPlainTextAndClose`, `sendResponseAndClose` (keep-alive false ⇒ `Connection: close`), `sendAcceptedAsync` (202), `completeOn(future, transportCompletion)`, `isRefused` (RejectedExecution ⇒ 503 "Server shutting down"), `captureInitRequest` (detached headers copy for custom `SessionIdGenerator`, only if `readsRequest()`) `SessionIdGenerator`.
+`ChannelHandlerUtils` [`tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/ChannelHandlerUtils.java`](https://github.com/tachyonmcp/tachyon/blob/d831e9b1/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/ChannelHandlerUtils.java): `sendPlainTextAndClose`, `sendResponseAndClose` (keep-alive false ⇒ `Connection: close`), `sendAcceptedAsync` (202), `completeOn(future, transportCompletion)`, `isRefused` (RejectedExecution ⇒ 503 "Server shutting down"), `captureInitRequest` (detached headers copy for custom `SessionIdGenerator`, only if `readsRequest()`) `SessionIdGenerator`.
 
 `rejectWithServerError(ctx, req, id, error)` `ChannelHandlerUtils#rejectWithServerError` is the shared JSON-RPC rejection for post-aggregation validators: maps a `ServerError` through the **negotiated** protocol's `responseMapper`, so the same call answers 400/-32020 on 2026-07-28 and 200/-32001 on 2025-11-25. Releases `req`.
 
@@ -72,4 +75,4 @@ Related: [[request-lifecycle]], [[security-guards]], [[sse-streams]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/netty-pipeline.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/netty-pipeline.md) · updated 2026-09-17 · verified at [`1a4081f4`](https://github.com/tachyonmcp/tachyon/commit/1a4081f4) · tags [concept, transport, netty]</sub>
+<sub>📄 source [`.llm-wiki/concepts/netty-pipeline.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/netty-pipeline.md) · updated 2026-09-17 · verified at [`d831e9b1`](https://github.com/tachyonmcp/tachyon/commit/d831e9b1) · tags [concept, transport, netty]</sub>
