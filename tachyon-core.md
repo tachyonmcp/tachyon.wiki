@@ -28,9 +28,9 @@ Verdict: the runtime. ~190 main files. Deps: `slf4j-api`, `netty-codec-http`, `n
 
 - Annotation registration, binding, and proxy invocation: [[declarative-configuration]].
 
-- [DefaultTachyonServer](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java) = state + registries + `methodHandlers` map + pending server→client requests + session manager + event store + extensions; implements [ServerEngine](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/internal/ServerEngine.java) **and** [ExtensionContext](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/ExtensionContext.java) [DefaultTachyonServer](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java).
-- [McpDispatcher](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/McpDispatcher.java) = per-request flow, one per [McpChannelInitializer](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpChannelInitializer.java) (i.e. per server start) `McpChannelInitializer.java` ctor.
-- [DefaultDispatchContext](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/session/DefaultDispatchContext.java) = per request: delegates channel state, adds engine, request id, outbound stream, observation, notifications impl [DefaultDispatchContext](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/session/DefaultDispatchContext.java).
+- [DefaultTachyonServer](https://github.com/tachyonmcp/tachyon/blob/aba402de/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java) = state + registries + `methodHandlers` map + pending server→client requests + session manager + event store + extensions; implements [ServerEngine](https://github.com/tachyonmcp/tachyon/blob/aba402de/tachyon-core/src/main/java/dev/tachyonmcp/core/server/internal/ServerEngine.java) **and** [ExtensionContext](https://github.com/tachyonmcp/tachyon/blob/aba402de/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/ExtensionContext.java) [DefaultTachyonServer](https://github.com/tachyonmcp/tachyon/blob/aba402de/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java).
+- [McpDispatcher](https://github.com/tachyonmcp/tachyon/blob/aba402de/tachyon-core/src/main/java/dev/tachyonmcp/core/server/McpDispatcher.java) = per-request flow, one per [McpChannelInitializer](https://github.com/tachyonmcp/tachyon/blob/aba402de/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpChannelInitializer.java) (i.e. per server start) `McpChannelInitializer.java` ctor.
+- [DefaultDispatchContext](https://github.com/tachyonmcp/tachyon/blob/aba402de/tachyon-core/src/main/java/dev/tachyonmcp/core/server/session/DefaultDispatchContext.java) = per request: delegates channel state, adds engine, request id, outbound stream, observation, notifications impl [DefaultDispatchContext](https://github.com/tachyonmcp/tachyon/blob/aba402de/tachyon-core/src/main/java/dev/tachyonmcp/core/server/session/DefaultDispatchContext.java).
 
 ## 📦 Resources
 
@@ -41,16 +41,16 @@ Verdict: the runtime. ~190 main files. Deps: `slf4j-api`, `netty-codec-http`, `n
 
 1. Mapper method on `ProtocolRequestMapper` (impl once in `AbstractMcpRequestMapper`, override per version only if shape differs) and `ProtocolResponseMapper` (+ both version impls).
 2. `RpcMethodHandler` record in `server.features.<x>` `*MethodHandlers.register(map, …)` or `server.handlers`.
-3. Wire in [DefaultTachyonServer#registerDefaults](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java).
+3. Wire in [DefaultTachyonServer#registerDefaults](https://github.com/tachyonmcp/tachyon/blob/aba402de/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java).
 4. 2026-07-28 name/uri header rule? update `RequestValidationHandler.NAME_REQUIRED_METHODS`.
 5. Capability flag? `resolveCapabilities` + `ServerInfoMapper` both versions.
 6. e2e test per protocol package → [[testing]].
 
 ## 🧪 Unit tests
 
-`tachyon-core/src/test/java/dev/tachyonmcp/core/` mirrors packages: `server/McpDispatcherTest`, `ServerTest`, `ServerBuilderTest`, `ServerShutdownGraceTest`, `ObservationDispatchTest`; `transport/netty/*HandlerTest`, `ForeignThreadContinuationTest`, `NettyServerThreadingTest`; `protocol/mcp/v*/codecs/*MapperTest`; `session/SessionManagerTest`, `InMemorySessionEventStoreTest`; test utils `core/test/TestUtils`, `VirtualThreads`.
+`tachyon-core/src/test/java/dev/tachyonmcp/core/` mirrors packages: `server/McpDispatcherTest`, `ServerTest`, `ServerBuilderTest`, `ServerShutdownGraceTest`, `ObservationDispatchTest`; `transport/netty/*HandlerTest`, `ForeignThreadContinuationTest`, `NettyServerThreadingTest`; `protocol/mcp/v*/codecs/*MapperTest`; `session/SessionManagerTest`, `InMemorySessionStoreTest`, `InMemorySessionEventStoreTest`; test utils `core/test/TestUtils`, `VirtualThreads`. JMH benchmarks (not Surefire, JaCoCo-excluded `*Benchmark*`, [`tachyon-core/pom.xml`](https://github.com/tachyonmcp/tachyon/blob/aba402de/tachyon-core/pom.xml)): `session/InMemorySessionEventStoreBenchmark`, `session/InMemorySessionStoreBenchmark`, gated by `BenchmarkGate` (`make jmh`) — see [[testing]].
 
 
 ---
 
-<sub>📄 source [`.llm-wiki/modules/tachyon-core.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/tachyon-core.md) · updated 2026-09-15 · verified at [`9eec1092`](https://github.com/tachyonmcp/tachyon/commit/9eec1092) · tags [module, core]</sub>
+<sub>📄 source [`.llm-wiki/modules/tachyon-core.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/tachyon-core.md) · updated 2026-09-17 · verified at [`aba402de`](https://github.com/tachyonmcp/tachyon/commit/aba402de) · tags [module, core]</sub>
