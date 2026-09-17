@@ -19,8 +19,8 @@ Spotted while reading code. Not verified by tests. Fixed in code ⇒ 🗑️ rem
 | 13 | ⚠️ | `UnsupportedProtocolVersionHandler` errors use latest protocol mapper + HTTP 400 even for legacy-looking clients. Intentional per SEP-2575? | `UnsupportedProtocolVersionHandler#channelRead` |
 | 14 | 🪶 | `HandlerFutures` is `@InternalApi` but lives in public `tachyon-api` and is referenced by user-facing `AbstractToolHandler`. | `HandlerFutures` |
 | 16 | ⚠️ | Enum auto-completion registers through last-write-wins `DefaultCompletionRegistry` maps: explicit `@McpCompletion` from another service registered **before** the enum prompt/template is silently replaced. Same-service explicit completion is honored. | `TachyonAnnotationProvider#registerEnumCompletion`, `DefaultCompletionRegistry#registerForPromptAsync` |
-| 17 | 🐛 | HTTP-status mismatch formats three placeholders with two arguments, throwing `MissingFormatArgumentException`. | [JsonRpcResponseAssert.JsonRpcErrorAssert#hasHttpStatusCode](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/JsonRpcResponseAssert.java) |
-| 18 | 🐛 | Method-not-found assertion requires HTTP 404 when a response is present; incompatible with legacy protocol HTTP 200 errors. | [JsonRpcResponseAssert.JsonRpcErrorAssert#isMethodNotFound](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/JsonRpcResponseAssert.java) |
+| 17 | 🐛 | HTTP-status mismatch formats three placeholders with two arguments, throwing `MissingFormatArgumentException`. | [JsonRpcResponseAssert.JsonRpcErrorAssert#hasHttpStatusCode](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/JsonRpcResponseAssert.java) |
+| 18 | 🐛 | Method-not-found assertion requires HTTP 404 when a response is present; incompatible with legacy protocol HTTP 200 errors. | [JsonRpcResponseAssert.JsonRpcErrorAssert#isMethodNotFound](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/JsonRpcResponseAssert.java) |
 
 ## ❓ Open questions
 
@@ -31,4 +31,4 @@ Spotted while reading code. Not verified by tests. Fixed in code ⇒ 🗑️ rem
 
 ---
 
-<sub>📄 source [`.llm-wiki/findings.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/findings.md) · updated 2026-09-15 · verified at [`9eec1092`](https://github.com/tachyonmcp/tachyon/commit/9eec1092) · tags [meta, findings]</sub>
+<sub>📄 source [`.llm-wiki/findings.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/findings.md) · updated 2026-09-17 · verified at [`1a4081f4`](https://github.com/tachyonmcp/tachyon/commit/1a4081f4) · tags [meta, findings]</sub>

@@ -6,12 +6,12 @@ Verdict: **platform** threads for Netty I/O, **virtual thread per task** for eve
 
 | Work | Thread | Proof |
 |---|---|---|
-| accept, decode HTTP, validation handlers, writes | `netty-io` platform EL | [NettyServer#NettyServer](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/NettyServer.java) |
-| body parse + dispatch + handler | `tachyon-vt-N` VT (or custom `threadFactory`) | [DefaultTachyonServer#defaultExecutor](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java), [McpOperationHandler#handlePost](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpOperationHandler.java) |
-| POST-SSE final response finalize | VT | [McpOperationHandler#completePostRequest](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpOperationHandler.java) |
-| session/task janitors | daemon single-thread scheduler | [AbstractJanitor#start](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/internal/AbstractJanitor.java) |
-| slow handler watchdog log | daemon `handler-watchdog` (only when DEBUG) | [HandlerWatchdog#SCHEDULER](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/HandlerWatchdog.java) |
-| extension shutdown | VT `ext-shutdown-<id>` | [DefaultTachyonServer#shutdownExtensions](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java) |
+| accept, decode HTTP, validation handlers, writes | `netty-io` platform EL | [NettyServer#NettyServer](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/NettyServer.java) |
+| body parse + dispatch + handler | `tachyon-vt-N` VT (or custom `threadFactory`) | [DefaultTachyonServer#defaultExecutor](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java), [McpOperationHandler#handlePost](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpOperationHandler.java) |
+| POST-SSE final response finalize | VT | [McpOperationHandler#completePostRequest](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpOperationHandler.java) |
+| session/task janitors | daemon single-thread scheduler | [AbstractJanitor#start](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/src/main/java/dev/tachyonmcp/core/server/internal/AbstractJanitor.java) |
+| slow handler watchdog log | daemon `handler-watchdog` (only when DEBUG) | [HandlerWatchdog#SCHEDULER](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/src/main/java/dev/tachyonmcp/core/server/HandlerWatchdog.java) |
+| extension shutdown | VT `ext-shutdown-<id>` | [DefaultTachyonServer#shutdownExtensions](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java) |
 | Kotlin coroutines | dispatcher over server executor | [[tachyon-kotlin]] |
 
 ## 🔒 Lock inventory (all `ReentrantLock`)
@@ -20,7 +20,7 @@ Verdict: **platform** threads for Netty I/O, **virtual thread per task** for eve
 
 ## 🧶 ThreadLocal dispatch context
 
-`OutboundSseStreamMessageRouter.withDispatchContext(sessionId, stream, action)` sets ThreadLocals only during **decode + handler kickoff** `McpDispatcher#invokeHandlerAsync`. Consequence: notifications sent synchronously from handler thread route onto POST-SSE stream; from another thread (async continuation) they fall back to session GET connection. Also `DefaultTaskRegistry.publish` reads owner session from it. Test: [`tachyon-core/src/test/java/dev/tachyonmcp/core/transport/netty/ForeignThreadContinuationTest.java`](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/test/java/dev/tachyonmcp/core/transport/netty/ForeignThreadContinuationTest.java).
+`OutboundSseStreamMessageRouter.withDispatchContext(sessionId, stream, action)` sets ThreadLocals only during **decode + handler kickoff** `McpDispatcher#invokeHandlerAsync`. Consequence: notifications sent synchronously from handler thread route onto POST-SSE stream; from another thread (async continuation) they fall back to session GET connection. Also `DefaultTaskRegistry.publish` reads owner session from it. Test: [`tachyon-core/src/test/java/dev/tachyonmcp/core/transport/netty/ForeignThreadContinuationTest.java`](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/src/test/java/dev/tachyonmcp/core/transport/netty/ForeignThreadContinuationTest.java).
 
 ## 🛑 Cancellation chain
 
@@ -28,9 +28,9 @@ client `notifications/cancelled` → `inboundRequests.get(key).cancel(true)` →
 
 ## 🧮 Shutdown (graceful)
 
-[DefaultTachyonServer#close](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java):
+[DefaultTachyonServer#close](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java):
 
-1. Refuse if called on Netty event loop (would deadlock drain) [DefaultTachyonServer#requireNotOnEventLoop](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java).
+1. Refuse if called on Netty event loop (would deadlock drain) [DefaultTachyonServer#requireNotOnEventLoop](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java).
 2. `netty.stopAccepting()` — close server socket, keep children.
 3. `deadline = now + runtime.shutdownGracePeriod` (5s default).
 4. `operations.drain(deadline)` — stop admission, wait `active==0`. Admission counts until **both** dispatch future and `transportCompletion` (response flushed) done `OperationTracker`.
@@ -47,11 +47,11 @@ New requests during drain ⇒ `RejectedExecutionException` ⇒ 503 "Server shutt
 - Handler may block (VT) but not pin: no `synchronized`, no long native calls; CPU-heavy → `context.engine().executor()` `RpcMethodHandler`.
 - Any Netty write off EL → `eventLoop.execute` / `runOnEventLoop`; catch `RejectedExecutionException` on shutdown.
 - `ByteBuf` ownership: `retain()` before async hop, `release()` in `finally`; rejecting handler must `markRejected` (releases + drops rest) `ChannelHandlerUtils#rejectAndClose`.
-- Peeking handlers read `content().duplicate()` so downstream reader index intact.
+- Peeking handlers call `PeekedBody.peek` — one parse per POST body, cached on a channel attribute keyed by the request instance, reused by the dispatch site via `PeekedBody.cached` (read on the event loop, before the async hop). It parses `content().duplicate()`, so the downstream reader index stays intact `PeekedBody#peek`.
 
 Related: [[request-lifecycle]], [[sse-streams]].
 
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/concurrency.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/concurrency.md) · updated 2026-09-15 · verified at [`9eec1092`](https://github.com/tachyonmcp/tachyon/commit/9eec1092) · tags [concept, concurrency, virtual-threads]</sub>
+<sub>📄 source [`.llm-wiki/concepts/concurrency.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/concurrency.md) · updated 2026-09-17 · verified at [`1a4081f4`](https://github.com/tachyonmcp/tachyon/commit/1a4081f4) · tags [concept, concurrency, virtual-threads]</sub>

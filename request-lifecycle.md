@@ -8,11 +8,12 @@ Verdict: event loop parses nothing heavy. Body hop → worker executor (VT) → 
 |---|---|---|---|
 | 1 | Pipeline guards (host, endpoint, headers, Accept, aggregate) | event loop | [[netty-pipeline]] |
 | 2 | `ProtocolVersionHandler` binds `ChannelContext` for negotiated `Protocol` | event loop | `ProtocolVersionHandler#channelRead` |
-| 3 | 2026-07-28 only: `RequestValidationHandler` + `ExtensionNegotiationHandler` peek body | event loop | [[protocol-versions]] |
+| 3 | Every version: `McpHeaderMatchHandler` peeks body via `PeekedBody#peek` (first peek parses, the rest reuse it), compares SEP-2243 mirrors to it | event loop | [[protocol-versions]] |
+| 3b | 2026-07-28 only: `RequestValidationHandler` (`_meta`, removed methods) → `RequiredHeadersHandler` (mirror presence) → `ExtensionNegotiationHandler`, same cached peek | event loop | [[protocol-versions]] |
 | 4 | First request on channel hits `McpInitializationHandler`; non-`initialize` → fires `OperationStarted.STATELESS`, forwards to `McpOperationHandler` | event loop | `McpInitializationHandler#handleRequest`, `McpInitializationHandler#forwardToOperationHandler` |
-| 5 | `handlePost`: capture interaction ctx **synchronously** (pipelined next request may rebind), `body.retain()`, `runAsync(parseAndDispatchPost, executor)` | EL → VT | `McpOperationHandler#handlePost` |
+| 5 | `handlePost`: capture interaction ctx **and** `PeekedBody#cached` **synchronously** (pipelined next request may rebind/overwrite), `body.retain()`, `runAsync(parseAndDispatchPost, executor)` | EL → VT | `McpOperationHandler#handlePost` |
 | 6 | Session header ⇒ `server.getSession` (may hydrate from store) → 404 plain text if unknown | VT | `McpOperationHandler#parseAndDispatchPost` |
-| 7 | Parse JSON-RPC → `Request` / `Response` / `Error` / `Notification` | VT | `McpOperationHandler` |
+| 7 | Reuse the peeked parse if one was made, else parse JSON-RPC here → `Request` / `Response` / `Error` / `Notification` | VT | `McpOperationHandler#parseAndDispatchPost` |
 | 8 | New `PostSseStream` per request, `dispatchRequestAsync(... transportCompletion)` | VT | `McpOperationHandler#handlePostRequest` |
 | 9 | `OperationTracker.execute` admission (refuse when closing) | VT | `McpDispatcher#dispatchRequestAsync` |
 | 10 | Observation start; permitted log level from `_meta`; route | VT | `McpDispatcher` |
@@ -63,4 +64,4 @@ Related: [[sse-streams]], [[concurrency]], [[feature-registries]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/request-lifecycle.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/request-lifecycle.md) · updated 2026-09-14 · verified at [`5bee50aa`](https://github.com/tachyonmcp/tachyon/commit/5bee50aa) · tags [concept, dispatch]</sub>
+<sub>📄 source [`.llm-wiki/concepts/request-lifecycle.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/request-lifecycle.md) · updated 2026-09-17 · verified at [`1a4081f4`](https://github.com/tachyonmcp/tachyon/commit/1a4081f4) · tags [concept, dispatch]</sub>

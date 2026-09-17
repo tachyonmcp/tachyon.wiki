@@ -6,19 +6,20 @@ Verdict: `Protocol` SPI via ServiceLoader, two impls registered. Negotiation = h
 
 `Protocol` `Protocol`: `endpoint`, `familyName`, `versionString` (ISO date ⇒ lexical = chronological), `priority`, `supportsSessions` (`Protocol#supportsSessions`), `matches(HttpRequest)`, `responseMapper`, `requestMapper`, `createInteractionContext`, `requestHandlers(server)` (`Protocol#requestHandlers`, must be `@Sharable`, must no-op for other versions).
 
-Registry `Protocols` static ServiceLoader, fails if empty `Protocols#PROTOCOLS`; `resolve` = filter `matches` → max by version then priority `Protocols#resolve`. Services file [`tachyon-core/src/main/resources/META-INF/services/dev.tachyonmcp.core.protocol.Protocol`](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/resources/META-INF/services/dev.tachyonmcp.core.protocol.Protocol) (2025 first, 2026 second — `getFirst()` callers depend on this order, see [[findings]]).
+Registry `Protocols` static ServiceLoader, fails if empty `Protocols#PROTOCOLS`; `resolve` = filter `matches` → max by version then priority `Protocols#resolve`. Services file [`tachyon-core/src/main/resources/META-INF/services/dev.tachyonmcp.core.protocol.Protocol`](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/src/main/resources/META-INF/services/dev.tachyonmcp.core.protocol.Protocol) (2025 first, 2026 second — `getFirst()` callers depend on this order, see [[findings]]).
 
 ## ⚖️ Compare
 
 | Aspect | 2025-11-25 | 2026-07-28 |
 |---|---|---|
 | Impl | `protocol/mcp/v2025_11_25/McpProtocol.java` | `protocol/mcp/v2026_07_28/McpProtocol.java` |
-| `matches` POST | header absent **or** in `{2025-11-25, 2025-06-18, 2025-03-26}` [McpProtocol#matches](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/protocol/mcp/v2025_11_25/McpProtocol.java) | header == `2026-07-28` [McpProtocol#matches](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/protocol/mcp/v2026_07_28/McpProtocol.java) |
+| `matches` POST | header absent **or** in `{2025-11-25, 2025-06-18, 2025-03-26}` [McpProtocol#matches](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/src/main/java/dev/tachyonmcp/core/protocol/mcp/v2025_11_25/McpProtocol.java) | header == `2026-07-28` [McpProtocol#matches](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/src/main/java/dev/tachyonmcp/core/protocol/mcp/v2026_07_28/McpProtocol.java) |
 | `matches` GET/DELETE/OPTIONS | yes (endpoint only) | no |
 | `supportsSessions` | true | **false** `McpProtocol#supportsSessions` |
 | Handshake | `initialize` + `notifications/initialized` | none; `server/discover` |
 | Extensions | once at `initialize` (`InitializeHandler`) | per request `_meta."io.modelcontextprotocol/clientCapabilities".extensions` |
-| Pipeline handlers | no-op `RequestValidationHandler` `RequestValidationHandler.java` | `RequestValidationHandler(server)` + `ExtensionNegotiationHandler(extensions)` `McpProtocol.java` |
+| Pipeline handlers | none (`requestHandlers` default) | `RequestValidationHandler()` + `RequiredHeadersHandler(server)` + `ExtensionNegotiationHandler(extensions)` `McpProtocol#requestHandlers` |
+| SEP-2243 mirrors | optional — but checked if sent | **required** `RequiredHeadersHandler#requireMirrors` |
 | Logging threshold | `logging/setLevel` per session | `_meta."io.modelcontextprotocol/logLevel"` per request; absent ⇒ **no logs** `NotificationsImpl#shouldEmit` |
 | Resource updates | `resources/subscribe` + GET SSE | `subscriptions/listen` stream (SEP-2575) |
 | Tasks | legacy `tasks/list`, `tasks/result`, task-augmented `tools/call` | `tasks/get|cancel|update` gated on tasks extension (SEP-2663) |
@@ -35,19 +36,35 @@ Response mapper 2026 extends 2025 one `McpResponseMapper.java`.
 
 ## 🛂 2026-07-28 request validation
 
-`v2026_07_28/transport/RequestValidationHandler.java` (peeks `content().duplicate()`, malformed JSON passes through to normal parse error):
+`v2026_07_28/transport/RequestValidationHandler.java` (peeks via `PeekedBody#peek`, malformed JSON parses to `null` and passes through to the normal parse error). Only what 2026-07-28 alone demands:
 
 1. Removed methods ⇒ method not found: `initialize, ping, logging/setLevel, resources/subscribe, resources/unsubscribe` `RequestValidationHandler#REMOVED_METHODS`.
 2. `_meta` object required; `io.modelcontextprotocol/protocolVersion` string; `clientInfo` shape if present; `clientCapabilities` object `RequestValidationHandler#validate`.
 3. Header `MCP-Protocol-Version` == `_meta` version else header mismatch `RequestValidationHandler#validate`.
-4. `Mcp-Method` == body method (requests **and** notifications) `RequestValidationHandler#validateMethodHeader`.
-5. `Mcp-Name` == `name` (tools/call, prompts/get) or `uri` (resources/read); Base64 sentinel `=?base64?…?=` decoded `RequestValidationHandler#validate`, `RequestValidationHandler#decodeName`.
-6. `Mcp-Param-*` chars: HTAB/space/visible ASCII only `RequestValidationHandler#findInvalidCharacterParamHeader`.
-7. `tools/call`: every top-level property with `x-mcp-header` in tool input schema must have matching `Mcp-Param-<name>`; numbers compared by `BigDecimal`, |n| ≤ 2^53-1; header without body value rejected; Base64 padding strict `RequestValidationHandler`, `RequestValidationHandler#decodeParamValue`.
+🔴 Nothing here touches the SEP-2243 mirrors.
+
+## 📌 2026-07-28 required mirrors
+
+`v2026_07_28/transport/RequiredHeadersHandler.java`, same gate + peek. Mirrors **present**: `Mcp-Method` always (requests **and** notifications); `Mcp-Name` when the method addresses a target; `Mcp-Param-<h>` for every `x-mcp-header` property the call passed a mirrorable value for `RequiredHeadersHandler#requireMirrors`. Presence only — agreement was already settled upstream (below).
+
+## 🪞 SEP-2243 mirror agreement (every version)
+
+`transport/netty/http/McpHeaderMatchHandler.java`, ungated by version, runs **before** every protocol's own handlers (`McpChannelInitializer#initChannel`), so a mirror that lies is reported ahead of one that is merely missing. Rule: a mirror that is **present** must match the body; a mirror that is **absent** is this handler's business on no version.
+
+Why version-free: a gateway routing on `Mcp-Method`/`Mcp-Param-Region` must never authorize an operation the body doesn't run — true whichever revision negotiated. It also lets SEP-2243's canonical example work: `Mcp-Method: initialize` on the handshake, which by construction carries no `MCP-Protocol-Version` and so negotiates a pre-SEP-2243 revision.
+
+1. `Mcp-Method` == body method, requests **and** notifications `McpHeaderMatchHandler#matchMethod`.
+2. `Mcp-Name` == `name` (tools/call, prompts/get) or `uri` (resources/read) `McpHeaderNames#mirroredNameField`, `McpHeaderMatchHandler#matchName`.
+3. `Mcp-Param-*` chars: HTAB/space/visible ASCII only, checked pre-decode `McpHeaderMatchHandler#findInvalidCharacterParamHeader`.
+4. `tools/call`: each `x-mcp-header` property's header must match its argument; numbers compared by `BigDecimal` (so `42` == `42.0`), |n| ≤ 2^53-1, NaN/Infinity rejected; header with no body value behind it rejected `McpHeaderMatchHandler#matchArgument`, `MirroredArgument`.
+
+Wire format `McpHeaderValue`: `=?base64?…?=` sentinel else literal (OWS-stripped). `decodeLenient` (`Mcp-Name`) degrades a bad payload to a mismatch; `decodeStrict` (`Mcp-Param-*`) throws, because SEP-2243 makes invalid Base64/padding its own rejection reason.
 
 Registration side: `x-mcp-header` only on top-level `string|integer|boolean` props, HTTP-token name, case-insensitively unique `JsonSchemaUtils`.
 
 Header names `McpHeaderNames` `McpHeaderNames#MCP_SESSION_ID`: `MCP-Session-Id`, `MCP-Protocol-Version`, `Last-Event-ID`, `Mcp-Method`, `Mcp-Name`, `Mcp-Param-`, schema keyword `x-mcp-header`.
+
+⚠️ Same failure, different wire code per version: 2026-07-28 answers 400/-32020, 2025-11-25 answers 200/-32001 — the handler emits one `ServerError` and `ChannelHandlerUtils#rejectWithServerError` maps it through the negotiated `responseMapper` ([[errors]]).
 
 ## 🗺️ Mapper surface
 
@@ -57,15 +74,15 @@ Header names `McpHeaderNames` `McpHeaderNames#MCP_SESSION_ID`: `MCP-Session-Id`,
 
 ## 🏭 Codegen (ts2java)
 
-- Wire models + streaming Jackson codecs generated from TypeScript schema: [`tachyon-core/protocol/mcp-2025-11-25.ts`](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/protocol/mcp-2025-11-25.ts), `mcp-2026-07-28.ts` + `*_config.json`.
-- Generator [`tachyon-core/ts2java.py`](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/ts2java.py) (records + Jackson streaming codecs, `@Generated`).
+- Wire models + streaming Jackson codecs generated from TypeScript schema: [`tachyon-core/protocol/mcp-2025-11-25.ts`](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/protocol/mcp-2025-11-25.ts), `mcp-2026-07-28.ts` + `*_config.json`.
+- Generator [`tachyon-core/ts2java.py`](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/ts2java.py) (records + Jackson streaming codecs, `@Generated`).
 - Bound in `pom.xml` via `exec-maven-plugin` at `generate-sources`; output `target/generated-sources/ts2java/java` added as source root (`pom.xml`). Generated packages: `dev.tachyonmcp.core.protocol.mcp.v20xx.models`, `...codecs`.
 - ⚠️ Generated code not in git. Handwritten mappers live next to generated codecs in `codecs/`.
 - Revapi ignores generated classes (commit `3cc96c5f`).
 
 ## ➕ Adding a protocol version (checklist)
 
-1. TS schema + config in `tachyon-core/protocol/`, exec execution in [`tachyon-core/pom.xml`](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/pom.xml).
+1. TS schema + config in `tachyon-core/protocol/`, exec execution in [`tachyon-core/pom.xml`](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/pom.xml).
 2. `McpProtocol` impl + request mapper (`extends AbstractMcpRequestMapper`, implement `convert` with fallback to older codecs) + response mapper (extend previous).
 3. Register in services file.
 4. Pipeline handlers (`@Sharable`, version-check first).
@@ -76,4 +93,4 @@ Related: [[netty-pipeline]], [[extensions]], [[errors]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/protocol-versions.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/protocol-versions.md) · updated 2026-09-15 · verified at [`9eec1092`](https://github.com/tachyonmcp/tachyon/commit/9eec1092) · tags [concept, protocol, mcp]</sub>
+<sub>📄 source [`.llm-wiki/concepts/protocol-versions.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/protocol-versions.md) · updated 2026-09-17 · verified at [`1a4081f4`](https://github.com/tachyonmcp/tachyon/commit/1a4081f4) · tags [concept, protocol, mcp]</sub>

@@ -50,4 +50,4 @@ Related: [[sessions]], [[request-lifecycle]], [[concurrency]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/sse-streams.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/sse-streams.md) · updated 2026-09-14 · verified at [`582f9c52`](https://github.com/tachyonmcp/tachyon/commit/582f9c52) · tags [concept, transport, sse]</sub>
+<sub>📄 source [`.llm-wiki/concepts/sse-streams.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/sse-streams.md) · updated 2026-09-17 · verified at [`1a4081f4`](https://github.com/tachyonmcp/tachyon/commit/1a4081f4) · tags [concept, transport, sse]</sub>
