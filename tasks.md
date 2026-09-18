@@ -36,7 +36,7 @@ Tool returns `ToolResult.task(snapshot)` ⇒ checks (not FORBIDDEN, legacy must 
 `DefaultTaskRegistry.publish` `DefaultTachyonServer`:
 - effective pollInterval = snapshot's or config default.
 - `TaskEntry.publish` accepts only **higher revision**; taskId immutable `TaskEntry#publish`.
-- Changed ⇒ `server.notifyTaskStatus(snapshot, ownerSessionId)` + `onChange`.
+- Changed ⇒ `server.notifyTaskStatus(snapshot, ownerSessionId)` + `ChangeSupport.fireOnChange` (listeners append, like the other registries) `DefaultTaskRegistry#onChange`.
 - Owner session captured from dispatch ThreadLocal at creation (`OutboundSseStreamMessageRouter.currentSessionId()`).
 - `reportProgress(taskId, …)` needs progressToken captured at creation else dropped `TaskEntry`.
 - Janitor every 30s removes terminal entries older than keepAlive `TaskEntry#TaskEntry`, `TaskEntry`, `TaskEntry#isResultExpired`.
@@ -59,11 +59,11 @@ Gates thrown from `decode` as `RequestMappingException` `RequestMappingException
 
 ## 🔌 Temporal integration
 
-`TemporalTaskExecutionEngine` → `connector()`; MCP task id = Workflow id; routes (`TemporalTaskRoute`) define workflow type, start args, status query, snapshot mapper, input update `TemporalTaskExecutionEngine`. Test double: [`tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/TestTaskConnector.java`](https://github.com/tachyonmcp/tachyon/blob/5bee50aa/tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/TestTaskConnector.java). See [[integrations]].
+`TemporalTaskExecutionEngine` → `connector()`; MCP task id = Workflow id; routes (`TemporalTaskRoute`) define workflow type, start args, status query, snapshot mapper, input update `TemporalTaskExecutionEngine`. Test double: [`tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/TestTaskConnector.java`](https://github.com/tachyonmcp/tachyon/blob/e5c536ea/tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/TestTaskConnector.java). See [[integrations]].
 
 Related: [[feature-registries]], [[extensions]], [[protocol-versions]].
 
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/tasks.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/tasks.md) · updated 2026-09-14 · verified at [`5bee50aa`](https://github.com/tachyonmcp/tachyon/commit/5bee50aa) · tags [concept, tasks, experimental]</sub>
+<sub>📄 source [`.llm-wiki/concepts/tasks.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/tasks.md) · updated 2026-09-17 · verified at [`e5c536ea`](https://github.com/tachyonmcp/tachyon/commit/e5c536ea) · tags [concept, tasks, experimental]</sub>

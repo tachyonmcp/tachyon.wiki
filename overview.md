@@ -39,7 +39,7 @@ Two-phase: `build()` constructs server + runs registrations, **no socket**; `sta
 
 ## 🏗️ Build → start flow
 
-1. `DefaultServerBuilder.build()` [DefaultServerBuilder#build](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultServerBuilder.java):
+1. `DefaultServerBuilder.build()` [DefaultServerBuilder#build](https://github.com/tachyonmcp/tachyon/blob/2472a0d8/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultServerBuilder.java):
    - default in-memory `SessionEventStore` + `SessionStore`
    - tasks enabled ⇒ auto-add `TasksExtension` if absent
    - executor = `threadFactory` given ? thread-per-task : VT executor `tachyon-vt-*` (`DefaultTachyonServer#defaultExecutor`)
@@ -63,9 +63,9 @@ Two-phase: `build()` constructs server + runs registrations, **no socket**; `sta
 
 ## 🔧 Build commands
 
-`Makefile` targets: `build` (mvn verify), `test`, `lint`, `format`, `ci` = clean lint build revapi, `conformance`, `examples`, `mcp-inspector`. CI runs `make ci` ([`.github/workflows/build.yml`](https://github.com/tachyonmcp/tachyon/blob/9eec1092/.github/workflows/build.yml)). Details [[testing]].
+`Makefile` targets: `build` (mvn verify), `test`, `lint`, `format`, `ci` = clean lint build revapi, `conformance`, `examples`, `mcp-inspector`. CI runs `make ci` ([`.github/workflows/build.yml`](https://github.com/tachyonmcp/tachyon/blob/2472a0d8/.github/workflows/build.yml)). Details [[testing]].
 
 
 ---
 
-<sub>📄 source [`.llm-wiki/overview.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/overview.md) · updated 2026-09-15 · verified at [`9eec1092`](https://github.com/tachyonmcp/tachyon/commit/9eec1092) · tags [concept, architecture]</sub>
+<sub>📄 source [`.llm-wiki/overview.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/overview.md) · updated 2026-09-18 · verified at [`2472a0d8`](https://github.com/tachyonmcp/tachyon/commit/2472a0d8) · tags [concept, architecture]</sub>

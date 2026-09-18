@@ -6,14 +6,14 @@ Verdict: `Protocol` SPI via ServiceLoader, two impls registered. Negotiation = h
 
 `Protocol` `Protocol`: `endpoint`, `familyName`, `versionString` (ISO date ⇒ lexical = chronological), `priority`, `supportsSessions` (`Protocol#supportsSessions`), `matches(HttpRequest)`, `responseMapper`, `requestMapper`, `createInteractionContext`, `requestHandlers(server)` (`Protocol#requestHandlers`, must be `@Sharable`, must no-op for other versions).
 
-Registry `Protocols` static ServiceLoader, fails if empty `Protocols#PROTOCOLS`; `resolve` = filter `matches` → max by version then priority `Protocols#resolve`. Services file [`tachyon-core/src/main/resources/META-INF/services/dev.tachyonmcp.core.protocol.Protocol`](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/src/main/resources/META-INF/services/dev.tachyonmcp.core.protocol.Protocol) (2025 first, 2026 second — `getFirst()` callers depend on this order, see [[findings]]).
+Registry `Protocols` static ServiceLoader, fails if empty `Protocols#PROTOCOLS`; `resolve` = filter `matches` → max by version then priority `Protocols#resolve`. Services file [`tachyon-core/src/main/resources/META-INF/services/dev.tachyonmcp.core.protocol.Protocol`](https://github.com/tachyonmcp/tachyon/blob/e5c536ea/tachyon-core/src/main/resources/META-INF/services/dev.tachyonmcp.core.protocol.Protocol) (order irrelevant). No negotiated version (programmatic dispatch, stateless ctx, `broadcastLog`, `ServerEngine#responseMapper`) ⇒ `Protocols#baseline` = **oldest** registered version, min by version then priority — deterministic, not ServiceLoader order.
 
 ## ⚖️ Compare
 
 | Aspect | 2025-11-25 | 2026-07-28 |
 |---|---|---|
 | Impl | `protocol/mcp/v2025_11_25/McpProtocol.java` | `protocol/mcp/v2026_07_28/McpProtocol.java` |
-| `matches` POST | header absent **or** in `{2025-11-25, 2025-06-18, 2025-03-26}` [McpProtocol#matches](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/src/main/java/dev/tachyonmcp/core/protocol/mcp/v2025_11_25/McpProtocol.java) | header == `2026-07-28` [McpProtocol#matches](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/src/main/java/dev/tachyonmcp/core/protocol/mcp/v2026_07_28/McpProtocol.java) |
+| `matches` POST | header absent **or** in `{2025-11-25, 2025-06-18, 2025-03-26}` [McpProtocol#matches](https://github.com/tachyonmcp/tachyon/blob/e5c536ea/tachyon-core/src/main/java/dev/tachyonmcp/core/protocol/mcp/v2025_11_25/McpProtocol.java) | header == `2026-07-28` [McpProtocol#matches](https://github.com/tachyonmcp/tachyon/blob/e5c536ea/tachyon-core/src/main/java/dev/tachyonmcp/core/protocol/mcp/v2026_07_28/McpProtocol.java) |
 | `matches` GET/DELETE/OPTIONS | yes (endpoint only) | no |
 | `supportsSessions` | true | **false** `McpProtocol#supportsSessions` |
 | Handshake | `initialize` + `notifications/initialized` | none; `server/discover` |
@@ -74,15 +74,15 @@ Header names `McpHeaderNames` `McpHeaderNames#MCP_SESSION_ID`: `MCP-Session-Id`,
 
 ## 🏭 Codegen (ts2java)
 
-- Wire models + streaming Jackson codecs generated from TypeScript schema: [`tachyon-core/protocol/mcp-2025-11-25.ts`](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/protocol/mcp-2025-11-25.ts), `mcp-2026-07-28.ts` + `*_config.json`.
-- Generator [`tachyon-core/ts2java.py`](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/ts2java.py) (records + Jackson streaming codecs, `@Generated`).
+- Wire models + streaming Jackson codecs generated from TypeScript schema: [`tachyon-core/protocol/mcp-2025-11-25.ts`](https://github.com/tachyonmcp/tachyon/blob/e5c536ea/tachyon-core/protocol/mcp-2025-11-25.ts), `mcp-2026-07-28.ts` + `*_config.json`.
+- Generator [`tachyon-core/ts2java.py`](https://github.com/tachyonmcp/tachyon/blob/e5c536ea/tachyon-core/ts2java.py) (records + Jackson streaming codecs, `@Generated`).
 - Bound in `pom.xml` via `exec-maven-plugin` at `generate-sources`; output `target/generated-sources/ts2java/java` added as source root (`pom.xml`). Generated packages: `dev.tachyonmcp.core.protocol.mcp.v20xx.models`, `...codecs`.
 - ⚠️ Generated code not in git. Handwritten mappers live next to generated codecs in `codecs/`.
 - Revapi ignores generated classes (commit `3cc96c5f`).
 
 ## ➕ Adding a protocol version (checklist)
 
-1. TS schema + config in `tachyon-core/protocol/`, exec execution in [`tachyon-core/pom.xml`](https://github.com/tachyonmcp/tachyon/blob/1a4081f4/tachyon-core/pom.xml).
+1. TS schema + config in `tachyon-core/protocol/`, exec execution in [`tachyon-core/pom.xml`](https://github.com/tachyonmcp/tachyon/blob/e5c536ea/tachyon-core/pom.xml).
 2. `McpProtocol` impl + request mapper (`extends AbstractMcpRequestMapper`, implement `convert` with fallback to older codecs) + response mapper (extend previous).
 3. Register in services file.
 4. Pipeline handlers (`@Sharable`, version-check first).
@@ -93,4 +93,4 @@ Related: [[netty-pipeline]], [[extensions]], [[errors]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/protocol-versions.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/protocol-versions.md) · updated 2026-09-17 · verified at [`1a4081f4`](https://github.com/tachyonmcp/tachyon/commit/1a4081f4) · tags [concept, protocol, mcp]</sub>
+<sub>📄 source [`.llm-wiki/concepts/protocol-versions.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/protocol-versions.md) · updated 2026-09-17 · verified at [`e5c536ea`](https://github.com/tachyonmcp/tachyon/commit/e5c536ea) · tags [concept, protocol, mcp]</sub>

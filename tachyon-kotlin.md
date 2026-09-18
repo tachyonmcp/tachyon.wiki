@@ -4,14 +4,15 @@ Verdict: thin adapter. DSL builder wraps Java `ServerBuilder`; `suspend` handler
 
 ## 🚪 Entry points
 
-[`tachyon-kotlin/src/main/kotlin/dev/tachyonmcp/kotlin/server/TachyonServerFactory.kt`](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-kotlin/src/main/kotlin/dev/tachyonmcp/kotlin/server/TachyonServerFactory.kt):
+[`tachyon-kotlin/src/main/kotlin/dev/tachyonmcp/kotlin/server/TachyonServerFactory.kt`](https://github.com/tachyonmcp/tachyon/blob/4c9c174c/tachyon-kotlin/src/main/kotlin/dev/tachyonmcp/kotlin/server/TachyonServerFactory.kt):
 - `TachyonServer(port) { … }` — build **and start** `TachyonServerFactory#TachyonServer`.
 - `buildServer { … }` — build only `TachyonServerFactory#buildServer`.
 
 ## 🏗️ DSL
 
-- `TachyonServerBuilder` receiver `TachyonServerBuilder`; `tool(...)` overloads `TachyonServerBuilder`, `TachyonServerBuilder#tool`, `resource` `TachyonServerBuilder#resource`, `prompt` `TachyonServerBuilder#prompt`, `resourceTemplate` `TachyonServerBuilder#resourceTemplate`, `promptCompletion` `TachyonServerBuilder#promptCompletion`, `resourceCompletion` `TachyonServerBuilder#resourceCompletion`, [TachyonServerBuilder#name](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-kotlin/src/main/kotlin/dev/tachyonmcp/kotlin/server/config/TachyonServerBuilder.kt), `extensions`, [TachyonServerBuilder#pipelineCustomizer](https://github.com/tachyonmcp/tachyon/blob/9eec1092/tachyon-kotlin/src/main/kotlin/dev/tachyonmcp/kotlin/server/config/TachyonServerBuilder.kt).
+- `TachyonServerBuilder` receiver `TachyonServerBuilder`; `tool(...)` overloads `TachyonServerBuilder`, `TachyonServerBuilder#tool`, `resource` `TachyonServerBuilder#resource`, `prompt` `TachyonServerBuilder#prompt`, `resourceTemplate` `TachyonServerBuilder#resourceTemplate`, `promptCompletion` `TachyonServerBuilder#promptCompletion`, `resourceCompletion` `TachyonServerBuilder#resourceCompletion`, [TachyonServerBuilder#name](https://github.com/tachyonmcp/tachyon/blob/4c9c174c/tachyon-kotlin/src/main/kotlin/dev/tachyonmcp/kotlin/server/config/TachyonServerBuilder.kt), `extensions`, [TachyonServerBuilder#pipelineCustomizer](https://github.com/tachyonmcp/tachyon/blob/4c9c174c/tachyon-kotlin/src/main/kotlin/dev/tachyonmcp/kotlin/server/config/TachyonServerBuilder.kt).
 - One scope per file `config/*Scope.kt`: `CapabilitiesScope`, `NetworkScope`, `SessionScope`, `RuntimeScope`, `ServerInfoScope`, `JsonScope`, `ObservabilityScope`, `PayloadCaptureScope`, `MonitoringScope`, `TasksScope`, `ToolScope`, `ResourceScope`, `ResourcesScope`, `PromptScope`, `TemplateScope`, `CompletionScope`, `ContentScope`, `FeatureScope`. `@TachyonDsl` marker `TachyonDsl.kt`.
+- `SessionScope`: options are the opt-in — `SessionScope#enable` turns sessions on with defaults, `TachyonServerBuilder#stateless` is the opt-out, `SessionScope#enabled` is deprecated. `SessionScope#sessionIdGenerator` exists as a nullable property **and** a lambda overload whose request is non-null (`McpDispatcher` substitutes an empty request).
 - `ToolScope` result helpers: `success`, `text`, `raw`, `empty`, `fail(msg|{content})`, `inputRequired`, `content { }` `ToolScope`.
 - Registration funnels through `KotlinFeatureRegistrar` `KotlinFeatureRegistrar`.
 - Post-build registration on server: `registerTool/Resource/ResourceTemplate/Prompt/PromptCompletion/ResourceCompletion` extensions + reified typed `registerTool<In, Out>` `TachyonServer`, `TachyonServer`; impl `DefaultKotlinTachyonServer` `DefaultKotlinTachyonServer`.
@@ -34,9 +35,9 @@ Verdict: thin adapter. DSL builder wraps Java `ServerBuilder`; `suspend` handler
 
 ## 🧪 Tests
 
-`mvn test -pl tachyon-kotlin -am`. Kotest + JUnit: `TachyonServerTest`, `KotlinApiTest`, `*DescriptorAttributesTest`, `ToolFnFactoryTest`, `JsonInteropTest`, `KxSerializationTest`, `McpProbe.kt` helper. Kotlin e2e in `e2e/src/test/kotlin/dev/tachyonmcp/e2e/` → [[testing]].
+`mvn test -pl tachyon-kotlin -am`. Kotest + JUnit: `StatefulServerTest`, `StatelessServerTest`, `KotlinApiTest`, `*DescriptorAttributesTest`, `ToolFnFactoryTest`, `JsonInteropTest`, `KxSerializationTest`, `McpProbe.kt` helper. Kotlin e2e in `e2e/src/test/kotlin/dev/tachyonmcp/e2e/` → [[testing]].
 
 
 ---
 
-<sub>📄 source [`.llm-wiki/modules/tachyon-kotlin.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/tachyon-kotlin.md) · updated 2026-09-15 · verified at [`9eec1092`](https://github.com/tachyonmcp/tachyon/commit/9eec1092) · tags [module, kotlin, dsl]</sub>
+<sub>📄 source [`.llm-wiki/modules/tachyon-kotlin.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/tachyon-kotlin.md) · updated 2026-09-18 · verified at [`4c9c174c`](https://github.com/tachyonmcp/tachyon/commit/4c9c174c) · tags [module, kotlin, dsl]</sub>

@@ -4,7 +4,7 @@ Verdict: passive listener lifecycle per operation. Zero listeners ⇒ `Observati
 
 ## 🔁 Lifecycle
 
-`Observation` [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/observability/Observation.java`](https://github.com/tachyonmcp/tachyon/blob/e5dc5498/tachyon-core/src/main/java/dev/tachyonmcp/core/server/observability/Observation.java)
+`Observation` [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/observability/Observation.java`](https://github.com/tachyonmcp/tachyon/blob/e5c536ea/tachyon-core/src/main/java/dev/tachyonmcp/core/server/observability/Observation.java)
 
 | Call | Where | Meaning |
 |---|---|---|
@@ -20,15 +20,15 @@ Listener throwing on interrupted thread ⇒ rethrown, else warn `Observation#fau
 
 `OperationOutcome` sealed `OperationOutcome`: `Rejected(error?, httpStatus, wireCode)`, `Completed`, `PayloadFailure`, `SerializationFailed`, `HandlerFailed(error, wireCode, cause?)`, `Cancelled`, `TaskHandoff(taskId)`, `NotificationAccepted`, `NotificationIgnored`, `StreamFailed(causeType, cause?)` (a `subscriptions/listen` stream's genuine post-establishment transport failure — an ordinary disconnect reports `Cancelled` instead).
 
-Transport-triggered subscription terminal continuations run through the server executor, with a virtual-thread fallback after executor rejection; Netty close callbacks remove the registry entry and schedule settlement of the pending result [SubscriptionsListenHandler#executeCompletion](https://github.com/tachyonmcp/tachyon/blob/e5dc5498/tachyon-core/src/main/java/dev/tachyonmcp/core/server/handlers/SubscriptionsListenHandler.java). Graceful shutdown completes the pending result directly on the shutdown caller. The ack timestamp is volatile for independent shutdown completion [OperationInfo#establishmentNanos](https://github.com/tachyonmcp/tachyon/blob/e5dc5498/tachyon-core/src/main/java/dev/tachyonmcp/core/server/observability/OperationInfo.java).
+Transport-triggered subscription terminal continuations run through the server executor, with a virtual-thread fallback after executor rejection; Netty close callbacks remove the registry entry and schedule settlement of the pending result [SubscriptionsListenHandler#executeCompletion](https://github.com/tachyonmcp/tachyon/blob/e5c536ea/tachyon-core/src/main/java/dev/tachyonmcp/core/server/handlers/SubscriptionsListenHandler.java). Graceful shutdown completes the pending result directly on the shutdown caller. The ack timestamp is volatile for independent shutdown completion [OperationInfo#establishmentNanos](https://github.com/tachyonmcp/tachyon/blob/e5c536ea/tachyon-core/src/main/java/dev/tachyonmcp/core/server/observability/OperationInfo.java).
 
-Trace context and server address/port enter through the builder; only getters remain on the built object [OperationInfo#build](https://github.com/tachyonmcp/tachyon/blob/e5dc5498/tachyon-core/src/main/java/dev/tachyonmcp/core/server/observability/OperationInfo.java).
+Trace context and server address/port enter through the builder; only getters remain on the built object [OperationInfo#build](https://github.com/tachyonmcp/tachyon/blob/e5c536ea/tachyon-core/src/main/java/dev/tachyonmcp/core/server/observability/OperationInfo.java).
 
 ## 📦 Payload capture
 
 `PayloadCapturePolicy(requestArgs, responseContent, rawMessage, exceptionDetail, maxBytes=4096)` `PayloadCapturePolicy`. Capture only when toggle on **and** observation active. `CapturedPayload.capture` truncates on UTF-8 boundary with `…(truncated)` `CapturedPayload#capture`. Tool args/result captured in `ToolsCallHandler#handleAsync`, `ToolsCallHandler#captureResponseContent`. Exception cause only via `DispatchContext.captureExceptionCause` gated by `exceptionDetail` `DispatchContext#captureExceptionCause`.
 
-Stream failure classification retains the cause type; the throwable is retained only with `exceptionDetail` [McpDispatcher#handleHandlerError](https://github.com/tachyonmcp/tachyon/blob/e5dc5498/tachyon-core/src/main/java/dev/tachyonmcp/core/server/McpDispatcher.java). OTel exports an exception event only when that throwable is present [McpOpenTelemetryListener#recordOutcome](https://github.com/tachyonmcp/tachyon/blob/e5dc5498/integrations/tachyon-opentelemetry/src/main/java/dev/tachyonmcp/opentelemetry/McpOpenTelemetryListener.java).
+Stream failure classification retains the cause type; the throwable is retained only with `exceptionDetail` [McpDispatcher#handleHandlerError](https://github.com/tachyonmcp/tachyon/blob/e5c536ea/tachyon-core/src/main/java/dev/tachyonmcp/core/server/McpDispatcher.java). OTel exports an exception event only when that throwable is present [McpOpenTelemetryListener#recordOutcome](https://github.com/tachyonmcp/tachyon/blob/e5c536ea/integrations/tachyon-opentelemetry/src/main/java/dev/tachyonmcp/opentelemetry/McpOpenTelemetryListener.java).
 
 ## 🐢 Slow requests
 
@@ -40,11 +40,11 @@ Stream failure classification retains the cause type; the throwable is retained 
 
 ⚠️ `subscriptions/listen` completes at real stream end `SubscriptionsListenHandler#handleAsync`, so its **span** covers the whole stream lifetime — but the duration **metric** stays ack-only: the handler stamps `OperationInfo#establishmentNanos` from `OutboundSseStream#start`'s returned `CompletionStage`, once the ack write is actually flushed — not right after `start()` returns, which only schedules that write and can return before it lands (especially off the channel's event loop) `SubscriptionsListenHandler#handleAsync`. Both `McpOpenTelemetryListener` and `TachyonMetricsListener` use `establishmentNanos` (when present) instead of the completion timestamp when recording their histogram/timer. Same mechanism, same reason, in both listeners. Ack write fails → no `establishmentNanos` (metric falls back to completion time); handler settles `pending` itself without waiting on `onClose` — `ClosedChannelException` → `Cancelled`, else `StreamFailed` `SubscriptionsListenHandler#handleAsync`. A stream already closed when `start()` runs also fails `ClosedChannelException` → `Cancelled` `PostSseStream#doStart`.
 
-⚠️ `ObservationListener` is `@InternalApi` + `@Experimental` yet meant for bridges → [[api-stability]].
+⚠️ `ObservationListener` is `@InternalApi` + `@ExperimentalApi` yet meant for bridges — deliberate narrow exception, `tachyon-opentelemetry` compiles against it on purpose ([`integrations/tachyon-opentelemetry/pom.xml`](https://github.com/tachyonmcp/tachyon/blob/e5c536ea/integrations/tachyon-opentelemetry/pom.xml)), stated in [`docs/running/observability.md`](https://github.com/tachyonmcp/tachyon/blob/e5c536ea/docs/running/observability.md) → [[api-stability]].
 
 Related: [[request-lifecycle]], [[integrations]].
 
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/observability.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/observability.md) · updated 2026-09-17 · verified at [`e5dc5498`](https://github.com/tachyonmcp/tachyon/commit/e5dc5498) · tags [concept, observability, otel]</sub>
+<sub>📄 source [`.llm-wiki/concepts/observability.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/observability.md) · updated 2026-09-17 · verified at [`e5c536ea`](https://github.com/tachyonmcp/tachyon/commit/e5c536ea) · tags [concept, observability, otel]</sub>
