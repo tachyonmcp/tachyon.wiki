@@ -12,8 +12,11 @@ Verdict: E2E-first (AGENTS.md). Real server on port 0, clients = official MCP Ja
 | one module | `mvn -q test -pl tachyon-core -am` |
 | Kotlin | `mvn test -pl tachyon-kotlin -am` |
 | conformance | `make conformance` |
-| JMH perf gate | `make jmh` → `-Pjmh` profile runs `BenchmarkGate` ([`tachyon-core/src/test/java/dev/tachyonmcp/core/BenchmarkGate.java`](https://github.com/tachyonmcp/tachyon/blob/43ee83a1/tachyon-core/src/test/java/dev/tachyonmcp/core/BenchmarkGate.java)): every `*Benchmark` via JMH, fails below per-benchmark ops/sec floors; accepts JMH CLI (`-prof gc`, `-t`, regex) via `-Dexec.args` |
+| JMH perf gate | `make jmh` → `-Pjmh` profile runs `BenchmarkGate` ([`tachyon-core/src/test/java/dev/tachyonmcp/core/BenchmarkGate.java`](https://github.com/tachyonmcp/tachyon/blob/95dbd763/tachyon-core/src/test/java/dev/tachyonmcp/core/BenchmarkGate.java)): every `*Benchmark` via JMH, fails below per-benchmark ops/sec floors; accepts JMH CLI (`-prof gc`, `-t`, regex) via `-Dexec.args` |
 | format/lint | `make format` / `make lint` (Spotless + Detekt; SpotBugs in build) |
+| release build | `make deploy` — `clean deploy -P release,lint -Drevapi.skip=false`; uploads to Maven Central only with `PUBLISH=true`, otherwise `-DskipPublishing=true` (dry run) |
+
+🔴 Every target routes through `MAVEN_TEST_ARGS` (`Makefile`): with `CI=true` it caps `-Dsurefire.forkCount=1` (pom default is `1C`) and `-Dio.netty.eventLoopThreads=2`. Without the caps a runner forks one JVM per CPU, each sizing its Netty groups at `availableProcessors * 2`, and the build dies with `failed to create a child event loop`. Bare [`./mvnw`](https://github.com/tachyonmcp/tachyon/blob/95dbd763/./mvnw) in a workflow bypasses this — call `make`.
 
 `e2e`, `conformance`, `reports` are profile modules in root `pom.xml` — not in the default module list. The `tests` profile that adds them is activated by the absence of `skipTestModules`, so a `-P` flag no longer drops them.
 
@@ -21,7 +24,7 @@ Verdict: E2E-first (AGENTS.md). Real server on port 0, clients = official MCP Ja
 
 JaCoCo `prepare-agent` + `report` are bound once in root `pom.xml` `<plugins>`, so every module writes `target/jacoco.exec`. `reports` merges them (`**/target/jacoco.exec`) and gates the bundle.
 
-`jacoco:check` has no `classDirs` parameter — it only analyses `${project.build.outputDirectory}` — so `reports` unpacks every published module's classes there with `dependency:unpack-dependencies` before the check. Floors live in [`reports/pom.xml`](https://github.com/tachyonmcp/tachyon/blob/43ee83a1/reports/pom.xml); generated protocol classes are excluded in root `pom.xml`.
+`jacoco:check` has no `classDirs` parameter — it only analyses `${project.build.outputDirectory}` — so `reports` unpacks every published module's classes there with `dependency:unpack-dependencies` before the check. Floors live in [`reports/pom.xml`](https://github.com/tachyonmcp/tachyon/blob/95dbd763/reports/pom.xml); generated protocol classes are excluded in root `pom.xml`.
 
 ## 🗂️ e2e layout (`e2e/src/test/java/dev/tachyonmcp/e2e/mcp/`)
 
@@ -36,16 +39,16 @@ Pattern: abstract contract in root, one subclass per protocol package → same b
 
 ## 📏 Conformance
 
-`conformance/src/test/java/dev/tachyonmcp/conformance/`: `DefaultConformanceServer` + `EdgeConformanceServer`, `*ServerConformanceTest`, `ConformanceRunner`, `ConformanceReportWriter`. Baselines [`conformance/conformance-baseline-0.1.yml`](https://github.com/tachyonmcp/tachyon/blob/43ee83a1/conformance/conformance-baseline-0.1.yml), `-0.2.yml` (known failures).
+`conformance/src/test/java/dev/tachyonmcp/conformance/`: `DefaultConformanceServer` + `EdgeConformanceServer`, `*ServerConformanceTest`, `ConformanceRunner`, `ConformanceReportWriter`. Baselines [`conformance/conformance-baseline-0.1.yml`](https://github.com/tachyonmcp/tachyon/blob/95dbd763/conformance/conformance-baseline-0.1.yml), `-0.2.yml` (known failures).
 
 ## 🏷️ Declarative result coverage
 
-[DeclarativeResultsTest#binaryResourceEncodesRawBytesOnce](https://github.com/tachyonmcp/tachyon/blob/43ee83a1/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeResultsTest.java)
+[DeclarativeResultsTest#binaryResourceEncodesRawBytesOnce](https://github.com/tachyonmcp/tachyon/blob/95dbd763/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeResultsTest.java)
 reads a PNG from `@TempDir` through an annotated method. Modern-wire assertions cover complete binary
 resource contents, mixed prompt roles, explicit success/error tool results, invalid inputs, and an
 input-required form with request state. Each test owns a stateless port-0 server.
 
-[DeclarativeElicitationTest#annotatedToolCompletesClientElicitationRoundTrip](https://github.com/tachyonmcp/tachyon/blob/43ee83a1/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeElicitationTest.java)
+[DeclarativeElicitationTest#annotatedToolCompletesClientElicitationRoundTrip](https://github.com/tachyonmcp/tachyon/blob/95dbd763/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeElicitationTest.java)
 uses the MCP SDK and an isolated stateful server. All three client actions run through an annotated
 method with injected context; assertions cover the form request, tool result, and exclusion of
 context from the advertised input schema. Requests use `ElicitationRequest.builder()` and wire
@@ -57,7 +60,7 @@ decoding constructs `ElicitationResult` through its builder.
 
 ## 🧪 Unit tests
 
-Resource registration rejects missing and extra URI-template parameters at build time ([TachyonAnnotationProviderTest#rejectsTemplateVariablesWithoutParametersAtBuildTime](https://github.com/tachyonmcp/tachyon/blob/43ee83a1/tachyon-core/src/test/java/dev/tachyonmcp/core/server/annotations/TachyonAnnotationProviderTest.java)).
+Resource registration rejects missing and extra URI-template parameters at build time ([TachyonAnnotationProviderTest#rejectsTemplateVariablesWithoutParametersAtBuildTime](https://github.com/tachyonmcp/tachyon/blob/95dbd763/tachyon-core/src/test/java/dev/tachyonmcp/core/server/annotations/TachyonAnnotationProviderTest.java)).
 
 Declarative completion wire coverage runs on both protocols (`DeclarativeCompletionsTest#explicitRequestPreservesContextAndCompleteResult`): explicit request + metadata, named partial text + sibling binding, nullability, resource refs, checked failures. Invalid declarations and missing parameter-name metadata are build-time edge tests (`UnknownTemplateVariable`); Spring completion-only proxy regression lives in [[spring-boot]].
 
@@ -65,13 +68,13 @@ See module pages: [[tachyon-core]], [[tachyon-api]], [[tachyon-kotlin]], [[tachy
 
 Related: [[tachyon-testkit]].
 
-Parameter names, whole-object binding alongside metadata, nullable/missing metadata, and metadata across feature kinds have wire coverage ([DeclarativeParameterMetadataTest](https://github.com/tachyonmcp/tachyon/blob/43ee83a1/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeParameterMetadataTest.java)).
+Parameter names, whole-object binding alongside metadata, nullable/missing metadata, and metadata across feature kinds have wire coverage ([DeclarativeParameterMetadataTest](https://github.com/tachyonmcp/tachyon/blob/95dbd763/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeParameterMetadataTest.java)).
 
-The same declarative metadata suite proves 2026-07-28 resource cache isolation for both static and templated `@Meta` handlers, plus the public-cache default for a metadata-free annotated resource ([DeclarativeParameterMetadataTest#injectsMetadataAcrossPromptsResourcesAndCompletionShapes](https://github.com/tachyonmcp/tachyon/blob/43ee83a1/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeParameterMetadataTest.java)).
+The same declarative metadata suite proves 2026-07-28 resource cache isolation for both static and templated `@Meta` handlers, plus the public-cache default for a metadata-free annotated resource ([DeclarativeParameterMetadataTest#injectsMetadataAcrossPromptsResourcesAndCompletionShapes](https://github.com/tachyonmcp/tachyon/blob/95dbd763/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeParameterMetadataTest.java)).
 
-Explicit-name fixtures use Java parameter `arg0` with a different `@McpParam` name in schema and wire tests. This verifies name precedence, not absent reflection parameter metadata ([TachyonAnnotationProviderTest#mcpParamRenamesAndDescribesToolArguments](https://github.com/tachyonmcp/tachyon/blob/43ee83a1/tachyon-core/src/test/java/dev/tachyonmcp/core/server/annotations/TachyonAnnotationProviderTest.java), [DeclarativeParameterMetadataTest#bindsWholeAndNamedObjectsWithSeparateMetadata](https://github.com/tachyonmcp/tachyon/blob/43ee83a1/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeParameterMetadataTest.java)).
+Explicit-name fixtures use Java parameter `arg0` with a different `@McpParam` name in schema and wire tests. This verifies name precedence, not absent reflection parameter metadata ([TachyonAnnotationProviderTest#mcpParamRenamesAndDescribesToolArguments](https://github.com/tachyonmcp/tachyon/blob/95dbd763/tachyon-core/src/test/java/dev/tachyonmcp/core/server/annotations/TachyonAnnotationProviderTest.java), [DeclarativeParameterMetadataTest#bindsWholeAndNamedObjectsWithSeparateMetadata](https://github.com/tachyonmcp/tachyon/blob/95dbd763/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeParameterMetadataTest.java)).
 
 
 ---
 
-<sub>📄 source [`.llm-wiki/modules/testing.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/testing.md) · updated 2026-09-19 · verified at [`43ee83a1`](https://github.com/tachyonmcp/tachyon/commit/43ee83a1) · tags [module, testing, e2e, conformance]</sub>
+<sub>📄 source [`.llm-wiki/modules/testing.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/testing.md) · updated 2026-09-19 · verified at [`95dbd763`](https://github.com/tachyonmcp/tachyon/commit/95dbd763) · tags [module, testing, e2e, conformance]</sub>
