@@ -4,6 +4,8 @@ Spotted while reading code. Not verified by tests. Fixed in code ⇒ 🗑️ rem
 
 - ⚠️ Notifications route onto the POST-SSE stream only from the dispatching thread (ThreadLocal). A handler continuing on another thread ⇒ event goes to the GET stream, or is dropped when there is none (stateful) — surprising for async tools. `OutboundSseStreamMessageRouter#currentSessionId`, `McpDispatcher#invokeHandlerAsync`
 - ⚠️ `UnsupportedProtocolVersionHandler` encodes the rejection with `ProtocolVersionHandler#LATEST_PROTOCOL` (not `Protocols#baseline`) + HTTP 400, even for legacy-looking clients. Intentional per SEP-2575? `UnsupportedProtocolVersionHandler#channelRead`
+- ⚠️ `tachyon-opentelemetry` ships `opentelemetry-semconv-incubating` at compile scope to consumers ([`integrations/tachyon-opentelemetry/pom.xml`](https://github.com/tachyonmcp/tachyon/blob/43ee83a1/integrations/tachyon-opentelemetry/pom.xml)). Incubating semconv renames attributes between releases; decide `optional`/`provided` or inline the attribute keys.
+- ⚠️ `tachyon-spring-boot-starter` has no AOT/native support: `TachyonBeanRegistrar#afterSingletonsInstantiated` reflects over every singleton, with no `RuntimeHintsRegistrar`. Native images will silently register no features.
 - 🪶 `HandlerFutures` is `@InternalApi` but lives in public `tachyon-api`, is statically imported by user-facing `AbstractToolHandler`, and is shown to users in `RpcMethodHandler`'s javadoc example. `HandlerFutures`, `RpcMethodHandler`
 
 ## 🪶 Polish
@@ -12,11 +14,11 @@ Spotted while reading code. Not verified by tests. Fixed in code ⇒ 🗑️ rem
 
 ## ❓ Open questions
 
-- Multi-node: event log store (`SessionEventStore`) replay across nodes? Only `SessionStore` has CAS/generation fencing; in-memory event log is per process.
+- **Q:** Multi-node: event log store (`SessionEventStore`) replay across nodes? - **A:** No
 - 2026-07-28 + stateful server: dispatcher bypasses sessions via `supportsSessions=false`; GET stream not matched for 2026 → only `subscriptions/listen`. Confirm intended.
 - ⚠️ `MISSING_REQUIRED_CLIENT_CAPABILITY` maps to -32003 on 2025-11-25 (`McpResponseMapper`), -32021 only on 2026-07-28. SEP-2133 / Python SDK use -32021. Decide whether the 2025 wire should switch.
 
 
 ---
 
-<sub>📄 source [`.llm-wiki/findings.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/findings.md) · updated 2026-09-19 · verified at [`5a85c0fc`](https://github.com/tachyonmcp/tachyon/commit/5a85c0fc) · tags [meta, findings]</sub>
+<sub>📄 source [`.llm-wiki/findings.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/findings.md) · updated 2026-09-19 · verified at [`43ee83a1`](https://github.com/tachyonmcp/tachyon/commit/43ee83a1) · tags [meta, findings]</sub>

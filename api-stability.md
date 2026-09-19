@@ -29,19 +29,19 @@ Descriptors/requests/config in api use `@Value.Immutable` + style `typeImmutable
 
 ## 🔍 Revapi
 
-`make revapi` compares against baseline `oldVersion`; per-module `revapi.json` ignores (generated ts2java classes excluded, commit `3cc96c5f`). Part of `make ci`.
+`revapi:check` is bound to `verify` in the modules that declare the plugin, but skipped by default (`revapi.skip=true` in `pom.xml`) because the baseline resolves from Central. `make revapi` runs `verify -Drevapi.skip=false` on those modules, so the jar it compares is built in the same reactor pass — no separate `make package` first. Compares against baseline `oldVersion`; per-module `revapi.json` ignores (generated ts2java classes excluded, commit `3cc96c5f`). Part of `make ci`.
 
 ## 📝 Javadoc rule
 
 Native MCP annotation contracts: [[declarative-configuration]].
 
-AGENTS.md: public API needs Javadoc; no code comments unless explaining why. API/registry naming rules: [`docs/architecture/guidance.md`](https://github.com/tachyonmcp/tachyon/blob/f2adbaed/docs/architecture/guidance.md).
+AGENTS.md: public API needs Javadoc; no code comments unless explaining why. API/registry naming rules: [`docs/architecture/guidance.md`](https://github.com/tachyonmcp/tachyon/blob/43ee83a1/docs/architecture/guidance.md).
 
 Related: [[tachyon-api]], [[tachyon-core]].
 
-Native parameter annotations are experimental: [McpParam](https://github.com/tachyonmcp/tachyon/blob/f2adbaed/tachyon-api/src/main/java/dev/tachyonmcp/api/annotations/McpParam.java) and [Meta](https://github.com/tachyonmcp/tachyon/blob/f2adbaed/tachyon-api/src/main/java/dev/tachyonmcp/api/annotations/Meta.java). Binding rules: [[declarative-configuration]].
+Native parameter annotations are experimental: [McpParam](https://github.com/tachyonmcp/tachyon/blob/43ee83a1/tachyon-api/src/main/java/dev/tachyonmcp/api/annotations/McpParam.java) and [Meta](https://github.com/tachyonmcp/tachyon/blob/43ee83a1/tachyon-api/src/main/java/dev/tachyonmcp/api/annotations/Meta.java). Binding rules: [[declarative-configuration]].
 
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/api-stability.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/api-stability.md) · updated 2026-09-18 · verified at [`f2adbaed`](https://github.com/tachyonmcp/tachyon/commit/f2adbaed) · tags [concept, api, compat]</sub>
+<sub>📄 source [`.llm-wiki/concepts/api-stability.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/api-stability.md) · updated 2026-09-19 · verified at [`43ee83a1`](https://github.com/tachyonmcp/tachyon/commit/43ee83a1) · tags [concept, api, compat]</sub>
