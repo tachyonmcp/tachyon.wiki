@@ -19,4 +19,4 @@ Spotted while reading code. Not verified by tests. Fixed in code ⇒ 🗑️ rem
 
 ---
 
-<sub>📄 source [`.llm-wiki/findings.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/findings.md) · updated 2026-09-18 · verified at [`5a85c0fc`](https://github.com/tachyonmcp/tachyon/commit/5a85c0fc) · tags [meta, findings]</sub>
+<sub>📄 source [`.llm-wiki/findings.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/findings.md) · updated 2026-09-19 · verified at [`5a85c0fc`](https://github.com/tachyonmcp/tachyon/commit/5a85c0fc) · tags [meta, findings]</sub>
