@@ -39,7 +39,8 @@ Index into code, **not** a spec. Page vs code mismatch → code wins, fix the pa
 | [[tachyon-api]] | Public contracts: feature SAMs, descriptors, results, `InteractionContext`, JSON SPI |
 | [[tachyon-core]] | Server impl: builder, engine, dispatcher, Netty transport, protocol mappers |
 | [[tachyon-kotlin]] | Kotlin DSL, coroutine runtime extension, kotlinx JSON factories, kt-schema |
-| [[tachyon-extensions]] | Skills extension (`skill://`), echo + You.com tools |
+| [[tachyon-extensions]] | Echo + You.com sample tools; transitively depends on skills for compat |
+| [[tachyon-extensions-skills]] | Skills extension (`skill://`), split out of `tachyon-extensions` |
 | [[tachyon-testkit]] | Raw-HTTP MCP test clients + AssertJ asserts |
 | [[integrations]] | External library adapters: MCP Java SDK, LangChain4j, Spring AI, OpenTelemetry, Temporal |
 | [[spring-boot]] | Boot starter properties, deferred bean discovery, proxy advice, lifecycle and backoff |
@@ -48,4 +49,4 @@ Index into code, **not** a spec. Page vs code mismatch → code wins, fix the pa
 
 ---
 
-<sub>📄 source [`.llm-wiki/index.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/index.md) · updated 2026-09-17 · verified at [`b9546c38`](https://github.com/tachyonmcp/tachyon/commit/b9546c38) · tags [meta]</sub>
+<sub>📄 source [`.llm-wiki/index.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/index.md) · updated 2026-09-18 · verified at [`f2adbaed`](https://github.com/tachyonmcp/tachyon/commit/f2adbaed) · tags [meta]</sub>

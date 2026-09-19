@@ -4,14 +4,14 @@ Tachyon = MCP **server** library. Netty Streamable-HTTP transport, JSON-RPC, vir
 
 ## 📦 Modules
 
-Root `pom.xml` version `1.0.0-SNAPSHOT`. Java `21` (`pom.xml`), Kotlin `2.2.21` (`pom.xml`), Jackson **3** `3.2.2` (`pom.xml`, package `tools.jackson.*`), Netty `4.2.18.Final` (`pom.xml`).
+Root `pom.xml` version `1.0.0-SNAPSHOT`. Java `21` (`pom.xml`), Kotlin `2.2.21` (`pom.xml`), Jackson **3** (`pom.xml`, package `tools.jackson.*`), Netty `4.2+` (`pom.xml`).
 
 ```mermaid
 graph TD
   api[tachyon-api] --> core[tachyon-core]
   core --> kotlin[tachyon-kotlin]
   kotlin --> ktschema[tachyon-kotlin-kt-schema]
-  core --> ext[tachyon-extensions]
+  core --> ext[extensions/tachyon-extensions]
   core --> testkit[tachyon-testkit]
   core --> integ[integrations/*]
   core --> e2e[e2e]
@@ -25,7 +25,8 @@ graph TD
 | `tachyon-core` | Everything runtime | [[tachyon-core]] |
 | `tachyon-kotlin` | DSL + coroutines | [[tachyon-kotlin]] |
 | `tachyon-kotlin-kt-schema` | Reflection JSON-schema factory for Kotlin classes | [[tachyon-kotlin]] |
-| `tachyon-extensions` | Skills extension, sample tools | [[tachyon-extensions]] |
+| [`extensions/tachyon-extensions`](https://github.com/tachyonmcp/tachyon/blob/2dad742b/extensions/tachyon-extensions) | Sample tools; depends on skills for compat | [[tachyon-extensions]] |
+| [`extensions/tachyon-extensions-skills`](https://github.com/tachyonmcp/tachyon/blob/2dad742b/extensions/tachyon-extensions-skills) | Skills extension (`skill://`) | [[tachyon-extensions-skills]] |
 | `tachyon-testkit` | HTTP test clients/asserts | [[tachyon-testkit]] |
 | `integrations/*` | 6 modules (`pom.xml`) | [[integrations]] |
 | `tachyon-bom` | `dependencyManagement` only | — |
@@ -39,7 +40,7 @@ Two-phase: `build()` constructs server + runs registrations, **no socket**; `sta
 
 ## 🏗️ Build → start flow
 
-1. `DefaultServerBuilder.build()` [DefaultServerBuilder#build](https://github.com/tachyonmcp/tachyon/blob/2472a0d8/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultServerBuilder.java):
+1. `DefaultServerBuilder.build()` [DefaultServerBuilder#build](https://github.com/tachyonmcp/tachyon/blob/2dad742b/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultServerBuilder.java):
    - default in-memory `SessionEventStore` + `SessionStore`
    - tasks enabled ⇒ auto-add `TasksExtension` if absent
    - executor = `threadFactory` given ? thread-per-task : VT executor `tachyon-vt-*` (`DefaultTachyonServer#defaultExecutor`)
@@ -63,9 +64,9 @@ Two-phase: `build()` constructs server + runs registrations, **no socket**; `sta
 
 ## 🔧 Build commands
 
-`Makefile` targets: `build` (mvn verify), `test`, `lint`, `format`, `ci` = clean lint build revapi, `conformance`, `examples`, `mcp-inspector`. CI runs `make ci` ([`.github/workflows/build.yml`](https://github.com/tachyonmcp/tachyon/blob/2472a0d8/.github/workflows/build.yml)). Details [[testing]].
+`Makefile` targets: `build` (mvn verify), `test`, `lint`, `format`, `ci` = clean lint build revapi, `conformance`, `examples`, `mcp-inspector`. CI runs `make ci` ([`.github/workflows/build.yml`](https://github.com/tachyonmcp/tachyon/blob/2dad742b/.github/workflows/build.yml)). Details [[testing]].
 
 
 ---
 
-<sub>📄 source [`.llm-wiki/overview.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/overview.md) · updated 2026-09-18 · verified at [`2472a0d8`](https://github.com/tachyonmcp/tachyon/commit/2472a0d8) · tags [concept, architecture]</sub>
+<sub>📄 source [`.llm-wiki/overview.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/overview.md) · updated 2026-09-19 · verified at [`2dad742b`](https://github.com/tachyonmcp/tachyon/commit/2dad742b) · tags [concept, architecture]</sub>

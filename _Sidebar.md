@@ -31,6 +31,7 @@
 - [[tachyon-core]]
 - [[tachyon-kotlin]]
 - [[tachyon-extensions]]
+- [[tachyon-extensions-skills]]
 - [[tachyon-testkit]]
 - [[integrations]]
 - [[spring-boot]]
