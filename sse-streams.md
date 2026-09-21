@@ -23,7 +23,7 @@ Verdict: two stream kinds. **POST-SSE** = per-request, lazy: JSON response unles
 5. Stream never started ⇒ `terminate()` (neutralize so late message can't open a second response on pooled socket) then plain JSON `McpOperationHandler#completePostRequest`.
 6. Final write dropped (client gone) ⇒ `redeliverOnReconnect`: if session's current GET connection resumed **this** stream key, send live; else wait for replay `McpOperationHandler#redeliverOnReconnect`.
 
-Initial headers and every queued event are aggregated with Netty `PromiseCombiner`; a successful final write cannot hide an earlier failure [PostSseStream#doStart](https://github.com/tachyonmcp/tachyon/blob/d831e9b1/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/sse/PostSseStream.java). The close attribute preserves the first failure with `setIfAbsent` [ChannelHandlerUtils#markCloseFailure](https://github.com/tachyonmcp/tachyon/blob/d831e9b1/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/ChannelHandlerUtils.java).
+Initial headers and every queued event are aggregated with Netty `PromiseCombiner`; a successful final write cannot hide an earlier failure [PostSseStream#doStart](https://github.com/tachyonmcp/tachyon/blob/04156c98/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/sse/PostSseStream.java). The close attribute preserves the first failure with `setIfAbsent` [ChannelHandlerUtils#markCloseFailure](https://github.com/tachyonmcp/tachyon/blob/04156c98/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/ChannelHandlerUtils.java).
 
 ## 👂 GET-SSE flow
 
@@ -39,7 +39,7 @@ Initial headers and every queued event are aggregated with Netty `PromiseCombine
 
 ## 🫀 Keep-alive math
 
-`NetworkConfig`: `readerIdleTimeout` 60s closes silent non-SSE sockets; heartbeat 15s keeps SSE; keep heartbeat < reader idle and < session TTL (30s) `NetworkConfig`, `NetworkConfig#DEFAULT_READER_IDLE_TIMEOUT`. Idle tick on SSE channel = no-op `McpOperationHandler#userEventTriggered`.
+`NetworkConfig`: `readerIdleTimeout` 60s closes silent non-SSE sockets; heartbeat 15s keeps SSE; keep heartbeat < proxy idle timeouts and < session TTL (30s); heartbeats are outbound and never reset reader idle `NetworkConfig`, `NetworkConfig#DEFAULT_READER_IDLE_TIMEOUT`. Idle tick on SSE channel = no-op only in `McpOperationHandler#userEventTriggered` (requests carrying `MCP-Session-Id`). A POST without one — every 2026-07-28 request, `initialize` — runs under `McpInitializationHandler#userEventTriggered`, which closes on any idle tick, so reader idle still ends an upgraded stream there ([[findings]]).
 
 ## 🧯 Close semantics
 
@@ -55,4 +55,4 @@ Related: [[sessions]], [[request-lifecycle]], [[concurrency]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/sse-streams.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/sse-streams.md) · updated 2026-09-17 · verified at [`d831e9b1`](https://github.com/tachyonmcp/tachyon/commit/d831e9b1) · tags [concept, transport, sse]</sub>
+<sub>📄 source [`.llm-wiki/concepts/sse-streams.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/sse-streams.md) · updated 2026-09-20 · verified at [`04156c98`](https://github.com/tachyonmcp/tachyon/commit/04156c98) · tags [concept, transport, sse]</sub>
