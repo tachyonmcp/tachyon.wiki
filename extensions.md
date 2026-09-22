@@ -6,19 +6,21 @@ Verdict: `ServerExtension` = bootstrap hook (register features + custom JSON-RPC
 
 | Member | Default | Proof |
 |---|---|---|
-| `extensionId()` | — | [Extension](https://github.com/tachyonmcp/tachyon/blob/1011a627/tachyon-api/src/main/java/dev/tachyonmcp/api/runtime/Extension.java) |
-| `advertiseMode()` | — (`ALWAYS` / `NEVER` / `NEGOTIATED`) | [AdvertiseMode](https://github.com/tachyonmcp/tachyon/blob/1011a627/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/AdvertiseMode.java) |
-| `serverSettings()` | empty | [ServerExtension#serverSettings](https://github.com/tachyonmcp/tachyon/blob/1011a627/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/ServerExtension.java) |
-| `methods()` | empty set (pre-declared owned methods) | [ServerExtension#methods](https://github.com/tachyonmcp/tachyon/blob/1011a627/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/ServerExtension.java) |
-| `negotiation()` | **`REQUIRED`** (`REQUIRED` / `OPTIONAL`) | [ServerExtension#negotiation](https://github.com/tachyonmcp/tachyon/blob/1011a627/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/ServerExtension.java), `.../server/extensions/ExtensionNegotiation.java` |
-| `requiresMetaEnvelope()` | **true** | [ServerExtension#requiresMetaEnvelope](https://github.com/tachyonmcp/tachyon/blob/1011a627/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/ServerExtension.java) |
-| `bootstrap(ExtensionContext)` | no-op | [ServerExtension#bootstrap](https://github.com/tachyonmcp/tachyon/blob/1011a627/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/ServerExtension.java) |
-| `onConnectionInit(ctx, clientSettings)` | no-op | [ServerExtension#onConnectionInit](https://github.com/tachyonmcp/tachyon/blob/1011a627/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/ServerExtension.java) |
-| `onConnectionClose(ctx)`, `shutdown()` | no-op | [Extension#onConnectionClose](https://github.com/tachyonmcp/tachyon/blob/1011a627/tachyon-api/src/main/java/dev/tachyonmcp/api/runtime/Extension.java), [Extension#shutdown](https://github.com/tachyonmcp/tachyon/blob/1011a627/tachyon-api/src/main/java/dev/tachyonmcp/api/runtime/Extension.java) |
+| `extensionId()` | — | [Extension](https://github.com/tachyonmcp/tachyon/blob/a5bf0b18/tachyon-api/src/main/java/dev/tachyonmcp/api/runtime/Extension.java) |
+| `advertiseMode()` | — (`ALWAYS` / `NEVER` / `NEGOTIATED`) | [AdvertiseMode](https://github.com/tachyonmcp/tachyon/blob/a5bf0b18/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/AdvertiseMode.java) |
+| `serverSettings()` | empty | [ServerExtension#serverSettings](https://github.com/tachyonmcp/tachyon/blob/a5bf0b18/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/ServerExtension.java) |
+| `methods()` | empty set (pre-declared owned methods) | [ServerExtension#methods](https://github.com/tachyonmcp/tachyon/blob/a5bf0b18/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/ServerExtension.java) |
+| `negotiation()` | **`REQUIRED`** (`REQUIRED` / `OPTIONAL`) | [ServerExtension#negotiation](https://github.com/tachyonmcp/tachyon/blob/a5bf0b18/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/ServerExtension.java), `.../server/extensions/ExtensionNegotiation.java` |
+| `bootstrap(ExtensionContext)` | no-op | [ServerExtension#bootstrap](https://github.com/tachyonmcp/tachyon/blob/a5bf0b18/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/ServerExtension.java) |
+| `onConnectionInit(ctx, clientSettings)` | no-op | [ServerExtension#onConnectionInit](https://github.com/tachyonmcp/tachyon/blob/a5bf0b18/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/ServerExtension.java) |
+| `onConnectionClose(ctx)`, `shutdown()` | no-op | [Extension#onConnectionClose](https://github.com/tachyonmcp/tachyon/blob/a5bf0b18/tachyon-api/src/main/java/dev/tachyonmcp/api/runtime/Extension.java), [Extension#shutdown](https://github.com/tachyonmcp/tachyon/blob/a5bf0b18/tachyon-api/src/main/java/dev/tachyonmcp/api/runtime/Extension.java) |
 
-[ExtensionContext](https://github.com/tachyonmcp/tachyon/blob/1011a627/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/ExtensionContext.java) = `tools/resources/prompts/completions/tasks`, `executor`, `runtime`, `registerHandler(method, ExtensionMethodHandler)` [ExtensionContext](https://github.com/tachyonmcp/tachyon/blob/1011a627/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/ExtensionContext.java). [DefaultTachyonServer](https://github.com/tachyonmcp/tachyon/blob/1011a627/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java) implements it [DefaultTachyonServer](https://github.com/tachyonmcp/tachyon/blob/1011a627/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java).
+[ExtensionContext](https://github.com/tachyonmcp/tachyon/blob/a5bf0b18/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/ExtensionContext.java) = `tools/resources/prompts/completions/tasks`, `executor`, `runtime`, `registerHandler(method, ExtensionMethodHandler)` [ExtensionContext](https://github.com/tachyonmcp/tachyon/blob/a5bf0b18/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/ExtensionContext.java). [DefaultTachyonServer](https://github.com/tachyonmcp/tachyon/blob/a5bf0b18/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java) implements it [DefaultTachyonServer](https://github.com/tachyonmcp/tachyon/blob/a5bf0b18/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java).
 
-`ExtensionMethodHandler.handle(InteractionContext, JsonObject params)` → `Object` (null ⇒ protocol empty result) [ExtensionMethodHandler](https://github.com/tachyonmcp/tachyon/blob/1011a627/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/ExtensionMethodHandler.java), adapter [DefaultTachyonServer#getHandler](https://github.com/tachyonmcp/tachyon/blob/1011a627/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java).
+`ExtensionMethodHandler.handle(InteractionContext, JsonObject params)` → `Object` (null ⇒ protocol empty result) [ExtensionMethodHandler](https://github.com/tachyonmcp/tachyon/blob/a5bf0b18/tachyon-api/src/main/java/dev/tachyonmcp/api/server/extensions/ExtensionMethodHandler.java), adapter [DefaultTachyonServer#getHandler](https://github.com/tachyonmcp/tachyon/blob/a5bf0b18/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java).
+- `params` typed `@Nullable`, but adapter never passes null: absent/non-object ⇒ `JsonObject.empty()` `DefaultTachyonServer#toJsonObject`.
+- Handler exception ⇒ always `-32603 Internal error`, HTTP 200 (generic dispatcher path, not `ServerErrors#fromUnhandledException`) `McpDispatcher#handleHandlerError`. See [[findings]].
+- 2026-07-28 call = normal request: `Mcp-Method` header MUST mirror body `method` (else `-32020`), `_meta` protocolVersion + clientCapabilities required `RequestValidationHandler#validate`.
 
 ## 🔁 Lifecycle
 
@@ -28,7 +30,7 @@ Spring extensions still bootstrap during server construction. Discovered annotat
 2. Ctor `bootstrapExtensions`: record `methods()` owners, set `bootstrappingExtensionId`, call `bootstrap(this)`; any `registerHandler` during bootstrap also owned `DefaultTachyonServer#getHandler`, `DefaultTachyonServer#toJsonObject`.
 3. Features registered with `descriptor.extensionId(...)` hidden from lists/calls unless enabled on ctx (`ToolMethodHandlers`, `PromptMethodHandlers`, `ResourceMethodHandlers` filters).
 4. Negotiation → `ExtensionNegotiator.negotiate(extensions, ctx, declared)`: enable matching ids + `onConnectionInit` `ExtensionNegotiator#negotiate`.
-   - 2025-11-25: once in `InitializeHandler` from `initialize` params, enabled ids stored on **session** (persisted) `InitializeHandler#handle`, `DefaultDispatchContext#enableExtension`.
+   - 2025-11-25: schema has no `extensions` capability; Tachyon follows SEP-2133 (`initialize` capabilities). ⚠️ Needs sessions: stateless server (default) keeps no declaration ⇒ every `REQUIRED` ext method ⇒ `-32003` even for declaring clients. Once in `InitializeHandler` from `initialize` params, enabled ids stored on **session** (persisted) `InitializeHandler#handle`, `DefaultDispatchContext#enableExtension`.
    - 2026-07-28: every POST, `ExtensionNegotiationHandler` in pipeline, on fresh channel ctx `ExtensionNegotiationHandler#channelRead`. Non-object params ⇒ `RequestMappingException` swallowed, **no extension enabled**, request passes on so dispatcher answers `invalid_params` `RequestMappingException`.
 5. Advertise in `initialize`/`server/discover`: `ALWAYS` always, `NEGOTIATED` if enabled, `NEVER` never `ExtensionNegotiator#registeredExtensions`.
 6. `close()` → `shutdownExtensions(deadline)` each on own VT, joined with remaining grace; slow one logged + abandoned `DefaultTachyonServer#bootstrapExtensions`.
@@ -37,15 +39,16 @@ Spring extensions still bootstrap during server construction. Discovered annotat
 
 Order: resolve handler first (`server.getHandler`, none ⇒ `methodNotFound`), then `McpDispatcher.extensionNegotiationRejection` `McpDispatcher#dispatchTrackedRequestAsync`, `McpDispatcher#dispatchTrackedRequestAsync`, `McpDispatcher#extensionNegotiationRejection`:
 
-| Owner | Policy | Declared on ctx | `_meta.<extId>` (if `requiresMetaEnvelope`) | Result |
-|---|---|---|---|---|
-| none | — | — | — | dispatch (core) |
-| ext | `OPTIONAL` | any | skipped | dispatch |
-| ext | `REQUIRED` | no | — | `ServerErrors.missingRequiredExtension(id)` ⇒ -32021 / HTTP 400 (2026), -32003 (2025), `data.requiredCapabilities.extensions.<id>:{}` |
-| ext | `REQUIRED` | yes | missing | `invalidParams("Missing required client capability: <id>")` |
-| ext | `REQUIRED` | yes | present / not required | dispatch |
+| Owner | Policy | Declared on ctx | Result |
+|---|---|---|---|
+| none | — | — | dispatch (core) |
+| ext | `OPTIONAL` | any | dispatch |
+| ext | `REQUIRED` | no | `ServerErrors.missingRequiredExtension(id)` ⇒ -32021 / HTTP 400 (2026), -32003 (2025, Tachyon-defined), `data.requiredCapabilities.extensions.<id>:{}` |
+| ext | `REQUIRED` | yes | dispatch |
 
-Policy snapshot at bootstrap into `optionalNegotiationExtensionIds` `DefaultTachyonServer#optionalNegotiationExtensionIds`, `DefaultTachyonServer#bootstrapExtensions`, `DefaultTachyonServer#extensionNegotiationOptional`. "Declared on ctx" = session (2025) or per-request channel ctx (2026) — no leak across 2026 requests. `OPTIONAL` never enables the ext: handler sees `isExtensionEnabled=false`, no `onConnectionInit`. Fix `582f9c52`: Skills sets `requiresMetaEnvelope=false`.
+No per-call `_meta.<extId>` envelope: neither MCP spec nor SEP-2133 defines one, so the old `requiresMetaEnvelope()` gate was removed.
+
+Policy snapshot at bootstrap into `optionalNegotiationExtensionIds` `DefaultTachyonServer#optionalNegotiationExtensionIds`, `DefaultTachyonServer#bootstrapExtensions`, `DefaultTachyonServer#extensionNegotiationOptional`. "Declared on ctx" = session (2025) or per-request channel ctx (2026) — no leak across 2026 requests. `OPTIONAL` never enables the ext: handler sees `isExtensionEnabled=false`, no `onConnectionInit`.
 
 Capability requirement inside a handler: throw `MissingRequiredClientCapabilityException(msg, requiredCaps)` ⇒ -32021 (2026) `MissingRequiredClientCapabilityException`. Tasks gate helper `TasksExtension.requireDeclared` (shares `ServerErrors.missingRequiredExtension` `ServerErrors#missingRequiredExtension`) returns error only for session-less protocols `TasksExtension#requireDeclared`.
 
@@ -54,7 +57,7 @@ Capability requirement inside a handler: throw `MissingRequiredClientCapabilityE
 | Id | Impl | Mode | Page |
 |---|---|---|---|
 | `io.modelcontextprotocol/tasks` | `TasksExtension` (core) | ALWAYS | [[tasks]] |
-| `io.modelcontextprotocol/skills` | `SkillsExtension` | ALWAYS, no meta, negotiation via builder (default **REQUIRED**, same as SPI default; `OPTIONAL` opt-in) | [[tachyon-extensions-skills]] |
+| `io.modelcontextprotocol/skills` | `SkillsExtension` | ALWAYS, negotiation via builder (default **REQUIRED**, same as SPI default; `OPTIONAL` opt-in) | [[tachyon-extensions-skills]] |
 | `dev.tachyonmcp/kotlin-coroutines` | `CoroutineRuntime` (internal, lifecycle only) | NEVER | [[tachyon-kotlin]] |
 
 Related: [[feature-registries]], [[protocol-versions]].
@@ -62,4 +65,4 @@ Related: [[feature-registries]], [[protocol-versions]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/extensions.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/extensions.md) · updated 2026-09-17 · verified at [`1011a627`](https://github.com/tachyonmcp/tachyon/commit/1011a627) · tags [concept, extensions, spi]</sub>
+<sub>📄 source [`.llm-wiki/concepts/extensions.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/extensions.md) · updated 2026-09-22 · verified at [`a5bf0b18`](https://github.com/tachyonmcp/tachyon/commit/a5bf0b18) · tags [concept, extensions, spi]</sub>

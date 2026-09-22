@@ -32,7 +32,7 @@ Verdict: event loop parses nothing heavy. Body hop → worker executor (VT) → 
 - **Session bypass** when `server.isStateless()` **or** `!protocol.supportsSessions()` (2026-07-28) **or** pre-session `ping` `McpDispatcher#dispatchTrackedRequestAsync`.
 - Stateful, no `MCP-Session-Id` ⇒ `DispatchResult.Status(400)` `McpDispatcher#dispatchTrackedRequestAsync`; unknown ⇒ `Status(404)` `McpDispatcher#dispatchTrackedRequestAsync`.
 - Session `CLOSED` ⇒ invalid request; `INITIALIZING` ⇒ only `ping` `McpDispatcher#dispatchTrackedRequestAsync`.
-- Handler resolved first (`server.getHandler`, none ⇒ `methodNotFound`); then `extensionNegotiationRejection` for extension-owned methods: `REQUIRED` + undeclared ⇒ missing required client capability, declared but no `_meta.<extId>` (if `requiresMetaEnvelope()`) ⇒ invalid params; `OPTIONAL` ⇒ no check `McpDispatcher#dispatchTrackedRequestAsync`, `McpDispatcher#dispatchTrackedRequestAsync`, `McpDispatcher#invokeHandlerAsync`. See [[extensions]].
+- Handler resolved first (`server.getHandler`, none ⇒ `methodNotFound`); then `extensionNegotiationRejection` for extension-owned methods: `REQUIRED` + undeclared ⇒ missing required client capability; declared ⇒ dispatch (no `_meta` envelope); `OPTIONAL` ⇒ no check `McpDispatcher#dispatchTrackedRequestAsync`, `McpDispatcher#dispatchTrackedRequestAsync`, `McpDispatcher#invokeHandlerAsync`. See [[extensions]].
 
 ## 📨 Result shapes
 
@@ -64,4 +64,4 @@ Related: [[sse-streams]], [[concurrency]], [[feature-registries]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/request-lifecycle.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/request-lifecycle.md) · updated 2026-09-17 · verified at [`d831e9b1`](https://github.com/tachyonmcp/tachyon/commit/d831e9b1) · tags [concept, dispatch]</sub>
+<sub>📄 source [`.llm-wiki/concepts/request-lifecycle.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/request-lifecycle.md) · updated 2026-09-21 · verified at [`a5bf0b18`](https://github.com/tachyonmcp/tachyon/commit/a5bf0b18) · tags [concept, dispatch]</sub>
