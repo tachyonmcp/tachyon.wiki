@@ -29,4 +29,4 @@ Related: [[netty-pipeline]], [[errors]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/security-guards.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/security-guards.md) · updated 2026-09-17 · verified at [`1a4081f4`](https://github.com/tachyonmcp/tachyon/commit/1a4081f4) · tags [concept, security, transport]</sub>
+<sub>📄 source [`.llm-wiki/concepts/security-guards.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/security-guards.md) · updated 2026-09-22 · verified at [`58f386e8`](https://github.com/tachyonmcp/tachyon/commit/58f386e8) · tags [concept, security, transport]</sub>
