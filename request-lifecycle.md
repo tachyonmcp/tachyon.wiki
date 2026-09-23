@@ -10,7 +10,7 @@ Verdict: event loop parses nothing heavy. Body hop → worker executor (VT) → 
 | 2 | `ProtocolVersionHandler` binds `ChannelContext` for negotiated `Protocol`; fresh per POST on stateless servers | event loop | `ProtocolVersionHandler#channelRead` |
 | 3 | Every version: `McpHeaderMatchHandler` peeks body via `PeekedBody#peek` (first peek parses, the rest reuse it), compares SEP-2243 mirrors to it | event loop | [[protocol-versions]] |
 | 3b | 2026-07-28 only: `RequestValidationHandler` (`_meta`, removed methods) → `RequiredHeadersHandler` (mirror presence) → `ExtensionNegotiationHandler`, same cached peek | event loop | [[protocol-versions]] |
-| 4 | POST without session id stays in init and dispatches directly; session-header POST forwards to operations (steps 5–8 below) | event loop → VT | [McpInitializationHandler#handleRequest](https://github.com/tachyonmcp/tachyon/blob/bf825914/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpInitializationHandler.java), [McpInitializationHandler#dispatchPreSessionRequest](https://github.com/tachyonmcp/tachyon/blob/bf825914/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpInitializationHandler.java) |
+| 4 | POST without session id stays in init and dispatches directly; session-header POST forwards to operations (steps 5–8 below) | event loop → VT | [McpInitializationHandler#handleRequest](https://github.com/tachyonmcp/tachyon/blob/0ac33032/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpInitializationHandler.java), [McpInitializationHandler#dispatchPreSessionRequest](https://github.com/tachyonmcp/tachyon/blob/0ac33032/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpInitializationHandler.java) |
 | 5 | `handlePost`: capture interaction ctx **and** `PeekedBody#cached` **synchronously** (pipelined next request may rebind/overwrite), `body.retain()`, `runAsync(parseAndDispatchPost, executor)` | EL → VT | `McpOperationHandler#handlePost` |
 | 6 | Session header ⇒ `server.getSession` (may hydrate from store) → 404 plain text if unknown | VT | `McpOperationHandler#parseAndDispatchPost` |
 | 7 | Reuse the peeked parse if one was made, else parse here via `McpDispatcher#parseBody` → `Request` / `Response` / `Error` / `Notification`. Both routes yield a `JsonRpcCodec.Parse`, so a malformed body earns the same code either way — [[errors]] | VT | `McpOperationHandler#parseAndDispatchPost`, `McpOperationHandler#dispatchPostMessage` |
@@ -24,7 +24,7 @@ Verdict: event loop parses nothing heavy. Body hop → worker executor (VT) → 
 | 15 | `completePostRequest` on event loop: `Status` ⇒ plain HTTP; stream started ⇒ finalize on VT (append event log, write final SSE event, close); else JSON response | EL (+VT) | `McpOperationHandler`, `McpOperationHandler#finalizePostSseResponse` |
 | 16 | `transportCompletion` completes when write flushes → `OperationTracker` releases | EL | `ChannelHandlerUtils.completeOn` `ChannelHandlerUtils#completeOn` |
 
-Sessionless responses complete through [McpInitializationHandler#completeDispatch](https://github.com/tachyonmcp/tachyon/blob/bf825914/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpInitializationHandler.java). Both init and operation phases preserve SSE while heartbeats are enabled → [[sse-streams]].
+Sessionless responses complete through [McpInitializationHandler#completeDispatch](https://github.com/tachyonmcp/tachyon/blob/0ac33032/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpInitializationHandler.java). Both init and operation phases preserve SSE while heartbeats are enabled → [[sse-streams]].
 
 ## 🚦 Routing rules in `dispatchTrackedRequestAsync`
 
@@ -46,7 +46,7 @@ Sessionless responses complete through [McpInitializationHandler#completeDispatc
 | `Response(bytes, sessionId, httpStatus)` | JSON-RPC envelope; `httpStatus` from protocol mapper (2026-07-28 uses 400/404) |
 | `Status(code, msg)` | raw HTTP, not JSON-RPC (missing/unknown session) |
 
-Handler return value `ServerError` ⇒ error envelope (not exception) `ServerError`. Exceptions ⇒ `handleHandlerError`: `CancellationException` → internal error + `Cancelled` outcome; `RequestMappingException` → its error; else `internalError("Internal error")` `RequestMappingException`. Mapping table [[errors]].
+Handler return value `ServerError` ⇒ error envelope (not exception) `ServerError`. Exceptions ⇒ `handleHandlerError`: `CancellationException` → internal error + `Cancelled` outcome; `RequestMappingException` → its error; else `ServerErrors#fromUnhandledException(cause, "Internal error")` `RequestMappingException`. Mapping table [[errors]].
 
 ## 🔔 Notifications & client responses
 
@@ -66,4 +66,4 @@ Related: [[sse-streams]], [[concurrency]], [[feature-registries]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/request-lifecycle.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/request-lifecycle.md) · updated 2026-09-23 · verified at [`bf825914`](https://github.com/tachyonmcp/tachyon/commit/bf825914) · tags [concept, dispatch]</sub>
+<sub>📄 source [`.llm-wiki/concepts/request-lifecycle.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/request-lifecycle.md) · updated 2026-09-23 · verified at [`0ac33032`](https://github.com/tachyonmcp/tachyon/commit/0ac33032) · tags [concept, dispatch]</sub>
