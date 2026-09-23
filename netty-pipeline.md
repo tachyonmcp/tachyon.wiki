@@ -42,7 +42,7 @@ Verdict: one static-order pipeline per channel. Every registered `Protocol`'s ha
 
 - `InteractionEvent` sealed: `OperationStarted(session?)`, `ShutdownStarted(sessionId?)`, `ShutdownComplete` `InteractionEvent`.
 - `LifecyclePipelineCoordinator` on `OperationStarted` → `pipeline.replace(init, ops, new McpOperationHandler)` `LifecyclePipelineCoordinator#userEventTriggered`; on `ShutdownStarted` → `McpHandlerManager.onShutdownStarted` removes session on executor `McpHandlerManager#onShutdownStarted`.
-- Init handler: session-less POST `initialize` ⇒ dispatch, then fire `OperationStarted(localSession)` **before** writing response `McpInitializationHandler`. Everything else (has session id, GET, DELETE, pre-session non-init) ⇒ `forwardToOperationHandler` `McpInitializationHandler#forwardToOperationHandler`.
+- POST without session id stays under the init handler during dispatch: `initialize` fires `OperationStarted(localSession)` **before** writing its response; other requests dispatch without a phase swap [McpInitializationHandler#handleRequest](https://github.com/tachyonmcp/tachyon/blob/bf825914/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpInitializationHandler.java), [McpInitializationHandler#dispatchPreSessionRequest](https://github.com/tachyonmcp/tachyon/blob/bf825914/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpInitializationHandler.java). Session-header requests, GET and DELETE forward to operations; OPTIONS answers directly [McpInitializationHandler#forwardToOperationHandler](https://github.com/tachyonmcp/tachyon/blob/bf825914/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpInitializationHandler.java). Both phases exempt heartbeat-enabled SSE from reader-idle closure only → [[sse-streams]].
 - Init channel closed abruptly with a session ⇒ `ShutdownStarted` ⇒ session removed `InteractionEvent`.
 
 ## 🧷 Per-channel state
@@ -53,20 +53,22 @@ Verdict: one static-order pipeline per channel. Every registered `Protocol`'s ha
 | `Session` | `tachyonSession` | `ChannelHandlerUtils#SESSION_KEY` |
 | rejected flag (drop rest of request) | `tachyonRequestRejected` | `ChannelHandlerUtils` |
 | unsupported version | `unsupportedProtocolVersion` | `ProtocolVersionHandler.java` (`UNSUPPORTED_VERSION_KEY`) |
-| first abnormal close cause | `closeFailure` (`setIfAbsent`) | [ChannelHandlerUtils#markCloseFailure](https://github.com/tachyonmcp/tachyon/blob/58f386e8/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/ChannelHandlerUtils.java) |
+| first abnormal close cause | `closeFailure` (`setIfAbsent`) | [ChannelHandlerUtils#markCloseFailure](https://github.com/tachyonmcp/tachyon/blob/bf825914/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/ChannelHandlerUtils.java) |
 | SSE heartbeat active/future | `sseHeartbeatActive` | `SseHeartbeat` |
 
 Written by `PostSseStream#closeOnWriteFailure`, `SseHeartbeat#send` and `McpOperationHandler#exceptionCaught` — [[sse-streams]].
 
-⚠️ Keep-alive socket may carry different protocol versions (proxy pooling). Stateless servers and 2026-07-28 get a fresh context per POST; stateful older protocols keep it only while the version matches. [ProtocolVersionHandler#channelRead](https://github.com/tachyonmcp/tachyon/blob/58f386e8/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/ProtocolVersionHandler.java).
+⚠️ Keep-alive socket may carry different protocol versions (proxy pooling). Stateless servers and 2026-07-28 get a fresh context per POST; stateful older protocols keep it only while the version matches. [ProtocolVersionHandler#channelRead](https://github.com/tachyonmcp/tachyon/blob/bf825914/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/ProtocolVersionHandler.java).
 
 ## 🌊 Backpressure
 
 `McpOperationHandler.channelWritabilityChanged` toggles `autoRead` `McpOperationHandler#channelWritabilityChanged`. `Session.send` drops (returns false) when connection not writable — event stays in log for replay `Session#send`.
 
+Sustained non-writability on a heartbeat stream ends in writer idle, which both phases honor [SseHeartbeat#ignoresIdle](https://github.com/tachyonmcp/tachyon/blob/bf825914/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/sse/SseHeartbeat.java) → [[sse-streams]].
+
 ## 📤 Response helpers
 
-`ChannelHandlerUtils` [`tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/ChannelHandlerUtils.java`](https://github.com/tachyonmcp/tachyon/blob/58f386e8/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/ChannelHandlerUtils.java): `sendPlainTextAndClose`, `sendResponseAndClose` (keep-alive false ⇒ `Connection: close`), `sendAcceptedAsync` (202), `completeOn(future, transportCompletion)`, `isRefused` (RejectedExecution ⇒ 503 "Server shutting down"), `captureInitRequest` (detached headers copy for custom `SessionIdGenerator`, only if `readsRequest()`) `SessionIdGenerator`.
+`ChannelHandlerUtils` [`tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/ChannelHandlerUtils.java`](https://github.com/tachyonmcp/tachyon/blob/bf825914/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/ChannelHandlerUtils.java): `sendPlainTextAndClose`, `sendResponseAndClose` (keep-alive false ⇒ `Connection: close`), `sendAcceptedAsync` (202), `completeOn(future, transportCompletion)`, `isRefused` (RejectedExecution ⇒ 503 "Server shutting down"), `captureInitRequest` (detached headers copy for custom `SessionIdGenerator`, only if `readsRequest()`) `SessionIdGenerator`.
 
 `rejectWithServerError(ctx, req, id, error)` `ChannelHandlerUtils#rejectWithServerError` is the shared JSON-RPC rejection for post-aggregation validators: maps a `ServerError` through the **negotiated** protocol's `responseMapper`, so the same call answers 400/-32020 on 2026-07-28 and 200/-32001 on 2025-11-25. Releases `req`.
 
@@ -75,4 +77,4 @@ Related: [[request-lifecycle]], [[security-guards]], [[sse-streams]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/netty-pipeline.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/netty-pipeline.md) · updated 2026-09-22 · verified at [`58f386e8`](https://github.com/tachyonmcp/tachyon/commit/58f386e8) · tags [concept, transport, netty]</sub>
+<sub>📄 source [`.llm-wiki/concepts/netty-pipeline.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/netty-pipeline.md) · updated 2026-09-23 · verified at [`bf825914`](https://github.com/tachyonmcp/tachyon/commit/bf825914) · tags [concept, transport, netty]</sub>
