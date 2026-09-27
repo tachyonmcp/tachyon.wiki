@@ -24,7 +24,7 @@ Verdict: contract module. User-facing SAMs, descriptors, requests, results, doma
 
 ## 🎭 InteractionContext (what handlers get)
 
-`InteractionContext`: `protocolVersion()`, `lifecycle()` (`INITIALIZATION|OPERATION|SHUTDOWN`), `sessionId()` (null stateless), `isExtensionEnabled(id)`, `notifications()` (`log`, `progress(token,…)`, `comment`), `client()` (`elicitation().create(...)`), `sendRequest(method, params)` (`@ExperimentalApi`, raw JSON string future), typed attributes `get/set(AttributeKey)`.
+`InteractionContext`: `protocolVersion()`, `lifecycle()` (`INITIALIZATION|OPERATION|SHUTDOWN`), `sessionId()` (null stateless), `isExtensionEnabled(id)`, `extension(Class)` (`@ExperimentalApi`, `Optional`; default empty for server-less contexts, server-scoped so background work may keep the result), `notifications()` (`log`, `progress(token,…)`, `comment`), `client()` (`elicitation().create(...)`), `sendRequest(method, params)` (`@ExperimentalApi`, raw JSON string future), typed attributes `get/set(AttributeKey)`.
 
 Runtime impl in core: `DefaultDispatchContext` (per request, wraps channel ctx) → [[tachyon-core]].
 
@@ -51,4 +51,4 @@ Native parameter annotations: [McpParam](https://github.com/tachyonmcp/tachyon/b
 
 ---
 
-<sub>📄 source [`.llm-wiki/modules/tachyon-api.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/tachyon-api.md) · updated 2026-09-22 · verified at [`58f386e8`](https://github.com/tachyonmcp/tachyon/commit/58f386e8) · tags [module, api]</sub>
+<sub>📄 source [`.llm-wiki/modules/tachyon-api.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/tachyon-api.md) · updated 2026-09-27 · verified at [`58f386e8`](https://github.com/tachyonmcp/tachyon/commit/58f386e8) · tags [module, api]</sub>
