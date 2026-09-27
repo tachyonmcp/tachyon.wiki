@@ -15,7 +15,7 @@ Verdict: Tachyon does **not** run tasks. External system owns execution via `Tas
 | `TaskRoute` / `TaskEvents` (engine) | opaque delivery address (`NONE`) / status + progress listener | `TaskRoute`, `TaskEvents` |
 | `McpTaskBinding` (MCP binding) | core `TaskRuntime` + `TaskEvents` ⇒ `notifyTaskStatus`/`notifyTaskProgress`, 2025 capability | `McpTaskBinding` |
 | `McpTaskRoute` | MCP route: sessionId + progressToken; `of(null,null)` ⇒ `NONE` | `McpTaskRoute` |
-| `TasksExtension` (module `tachyon-extensions-tasks`, `@ProvidedBy(TasksExtensionProvider)`) | id `io.modelcontextprotocol/tasks`, `ALWAYS`; `tasks()` ⇒ engine; builder: connector (required), pageSize, keepAlive, pollInterval, resultPollInterval, resultMaxWait | `TasksExtension` |
+| `TasksExtension` (module `tachyon-extensions-tasks`, `@ProvidedBy(TasksExtensionProvider)`) | id `io.modelcontextprotocol/tasks`, `ALWAYS`; `tasks()` ⇒ engine; builder: connector (required), pageSize, keepAlive, pollInterval, resultPollInterval | `TasksExtension` |
 | `TasksExtensionProvider` (`@InternalApi`) | creates `Builder`; `EngineBinding` ⇒ `TasksExtension#install`, `TasksExtension#attach` | `TasksExtensionProvider` |
 | `TaskRuntime` (core seam, `@InternalApi`) | what tool/subscription handlers need; `NONE` when no extension | `TaskRuntime` |
 | `TasksExtensionSupport` (core, `@InternalApi`) | id + per-request gate `requireDeclared` | `TasksExtensionSupport` |
@@ -53,7 +53,7 @@ Verdict: cache + push **routing**, no access control. A `TaskRoute` (session + p
 - Threading: `TaskEntry` lock guards publish + route + notify. `TaskEntry#notifyIfNewer` gates on `notifiedRevision`, so a publisher that lost the race never sends a stale status. Sends run under the lock, so session status uses `offerEvent` (slow client ⇒ its stream closes, publishers never park) `DefaultTachyonServer#notifyTaskStatus`.
 - Janitor every 30s removes entries past `createdAt + ttl` (any status, any route) or terminal and cached longer than keepAlive `TaskEntry#isExpired`, `TaskEngine#runJanitorSweep`. Eviction drops the route: later status reaches listeners only.
 
-Notification routing `McpTaskBinding#onStatus` ⇒ [DefaultTachyonServer#notifyTaskStatus](https://github.com/tachyonmcp/tachyon/blob/16ca0f84/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java): routed ⇒ that session gets `notifications/tasks/status` (gone ⇒ nothing, no fallback); always also `SubscriptionRegistry#notifyTaskStatus` → `notifications/tasks` on `subscriptions/listen` streams naming the taskId. Listener ids are pre-authorized: `SubscriptionsListenHandler#handleAsync` narrows the filter to `TaskRuntime#readableTaskIds` (⇒ `TaskEngine#readableTaskIds`) (connector `get` per id with the listener's ctx, fail closed, nothing cached) before `SubscriptionRegistry#activate`, so the ack echoes only honored ids (2026-07-28 subscriptions: ack = honored subset). Eviction/route loss changes nothing for listeners. Checked once per stream, not per event. Never broadcast. Session payloads use the session protocol's `ProtocolResponseMapper#encode`.
+Notification routing `McpTaskBinding#onStatus` ⇒ [DefaultTachyonServer#notifyTaskStatus](https://github.com/tachyonmcp/tachyon/blob/0c00a559/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java): routed ⇒ that session gets `notifications/tasks/status` (gone ⇒ nothing, no fallback); always also `SubscriptionRegistry#notifyTaskStatus` → `notifications/tasks` on `subscriptions/listen` streams naming the taskId. Listener ids are pre-authorized: `SubscriptionsListenHandler#handleAsync` narrows the filter to `TaskRuntime#readableTaskIds` (⇒ `TaskEngine#readableTaskIds`) (connector `get` per id with the listener's ctx, fail closed, nothing cached) before `SubscriptionRegistry#activate`, so the ack echoes only honored ids (2026-07-28 subscriptions: ack = honored subset). Eviction/route loss changes nothing for listeners. Checked once per stream, not per event. Never broadcast. Session payloads use the session protocol's `ProtocolResponseMapper#encode`.
 
 History: beta.30 inferred the route from the `OutboundSseStreamMessageRouter` ThreadLocal and broadcast unrouted status to every session; beta.31 (#393) made the session an owner with `visibleTo` gates. Both replaced by explicit route + connector access.
 
@@ -77,19 +77,21 @@ Durable access control (eviction, restart, multi-node) belongs to the connector:
 |---|---|---|---|
 | `tasks/list` | legacy only | `list` (null ⇒ method not found) | read only: connector scopes by caller (`TaskListFn#apply`), `withDefaults`; never cached, no notification |
 | `tasks/get` | modern: extension declared | `get`; `TaskNotFoundException` ⇒ invalid params | `getTaskResult` |
-| `tasks/cancel` | modern: extension | modern: `cancel` (fire-and-forget); legacy: `TaskEngine#cancelAndAwait` = `get` (terminal ⇒ -32602, no cancel) ⇒ `cancel` ⇒ poll `get` like `tasks/result` | modern empty / legacy `cancelled` snapshot; other terminal ⇒ -32602 "Cannot cancel task: already in terminal status", ttl ⇒ -32602 expired, `resultMaxWait` ⇒ -32603 |
-| `tasks/result` | legacy only | `awaitResult` (blocking); unset ⇒ `get` until terminal, sleeping snapshot `pollInterval` else `resultPollInterval` (1s), each poll published; ttl elapsed ⇒ -32602 "Task has expired", `resultMaxWait` (5min) ⇒ -32603 via `TaskAwaitException` `TaskEngine#awaitResult` | tool call payload, or the task's JSON-RPC error |
+| `tasks/cancel` | modern: extension | modern: `cancel` (fire-and-forget); legacy: `TaskEngine#cancelAndAwait` = `get` (terminal ⇒ -32602, no cancel) ⇒ `cancel` ⇒ poll `get` like `tasks/result` | modern empty / legacy `cancelled` snapshot; other terminal ⇒ -32602 "Cannot cancel task: already in terminal status", ttl ⇒ -32602 expired; no time bound (a never-settling cancel waits until `responseUndeliverable`) |
+| `tasks/result` | legacy only | `awaitResult` (blocking); unset ⇒ `get` until terminal, sleeping snapshot `pollInterval` else `resultPollInterval` (1s), each poll published; ttl elapsed ⇒ -32602 "Task has expired" via `TaskAwaitException`; no time bound (spec: MUST block until terminal); `InteractionContext#responseUndeliverable` ⇒ stops polling, `CancellationException` ⇒ `Cancelled` outcome, task untouched `TaskEngine#awaitResult` | tool call payload, or the task's JSON-RPC error |
 | `tasks/update` | modern only + extension | `update(inputResponses)` | empty |
 
 Gates thrown from `decode` as `RequestMappingException` `RequestMappingException`.
 
+Wait release, never task cancel: disconnect on a live session keeps waiting (resumable via `Last-Event-ID`); session end or, without a session, connection close completes `responseUndeliverable` and the poll loop returns; `notifications/cancelled` interrupts. Only `tasks/cancel` stops a task. Scenarios: `LegacyResultWaitE2eTest`.
+
 ## 🔌 Temporal integration
 
-`TemporalTaskExecutionEngine` → `connector()`; MCP task id = Workflow id; routes (`TemporalTaskRoute`) define workflow type, start args, status query, snapshot mapper, input update `TemporalTaskExecutionEngine`. Test double: [`tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/TestTaskConnector.java`](https://github.com/tachyonmcp/tachyon/blob/16ca0f84/tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/TestTaskConnector.java). See [[integrations]].
+`TemporalTaskExecutionEngine` → `connector()`; MCP task id = Workflow id; routes (`TemporalTaskRoute`) define workflow type, start args, status query, snapshot mapper, input update `TemporalTaskExecutionEngine`. Test double: [`tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/TestTaskConnector.java`](https://github.com/tachyonmcp/tachyon/blob/0c00a559/tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/TestTaskConnector.java). See [[integrations]].
 
 Related: [[feature-registries]], [[extensions]], [[protocol-versions]].
 
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/tasks.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/tasks.md) · updated 2026-09-27 · verified at [`16ca0f84`](https://github.com/tachyonmcp/tachyon/commit/16ca0f84) · tags [concept, tasks, experimental]</sub>
+<sub>📄 source [`.llm-wiki/concepts/tasks.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/tasks.md) · updated 2026-09-27 · verified at [`0c00a559`](https://github.com/tachyonmcp/tachyon/commit/0c00a559) · tags [concept, tasks, experimental]</sub>
