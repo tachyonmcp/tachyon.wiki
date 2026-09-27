@@ -16,7 +16,7 @@ Verdict: Tachyon does **not** run tasks. External system owns execution via `Tas
 | `McpTaskBinding` (MCP binding) | core `TaskRuntime` + `TaskEvents` ⇒ `notifyTaskStatus`/`notifyTaskProgress`, 2025 capability | `McpTaskBinding` |
 | `McpTaskRoute` | MCP route: sessionId + progressToken; `of(null,null)` ⇒ `NONE` | `McpTaskRoute` |
 | `TasksExtension` (module `tachyon-extensions-tasks`, `@ProvidedBy(TasksExtensionProvider)`) | id `io.modelcontextprotocol/tasks`, `ALWAYS`; `tasks()` ⇒ engine; builder: connector (required), pageSize, keepAlive, pollInterval, resultPollInterval, resultMaxWait | `TasksExtension` |
-| `TasksExtensionProvider` (`@InternalApi`) | creates `Builder`; `EngineBinding` ⇒ `TasksExtension#attach` | `TasksExtensionProvider` |
+| `TasksExtensionProvider` (`@InternalApi`) | creates `Builder`; `EngineBinding` ⇒ `TasksExtension#install`, `TasksExtension#attach` | `TasksExtensionProvider` |
 | `TaskRuntime` (core seam, `@InternalApi`) | what tool/subscription handlers need; `NONE` when no extension | `TaskRuntime` |
 | `TasksExtensionSupport` (core, `@InternalApi`) | id + per-request gate `requireDeclared` | `TasksExtensionSupport` |
 
@@ -24,7 +24,7 @@ Boundary: `engine` imports no protocol types, enforced by `EngineBoundaryTest` (
 
 ## ⚙️ Config
 
-`withExtension(TasksExtension.class, t -> t.connector(c))` ⇒ registered = enabled; no capability switch, no auto-registration. No connector ⇒ ISE `TasksExtension.Builder#build`; `TaskEngineSettings` validates pageSize/pollInterval > 0, keepAlive default **5 min** (`TaskEngineSettings#DEFAULT_KEEP_ALIVE`). Kotlin: `tasks(connector) { }` on `TachyonServerBuilder`. Runtime access: `server.extension(TasksExtension.class).orElseThrow().tasks()`. Bootstrap `TasksExtension#attach`: engine ⇒ `McpTaskBinding` listener ⇒ `ServerEngine#installTaskRuntime` ⇒ `TaskMethodHandlers#register` ⇒ list_changed wiring ⇒ janitor start.
+`withExtension(TasksExtension.class, t -> t.connector(c))` ⇒ registered = enabled; no capability switch, no auto-registration. No connector ⇒ ISE `TasksExtension.Builder#build`; `TaskEngineSettings` validates pageSize/pollInterval > 0, keepAlive default **5 min** (`TaskEngineSettings#DEFAULT_KEEP_ALIVE`). Kotlin: `tasks(connector) { }` on `TachyonServerBuilder`. Runtime access: `server.extension(TasksExtension.class).orElseThrow().tasks()`. Install phase `TasksExtension#install` (before any extension bootstraps): engine ⇒ `McpTaskBinding` listener ⇒ `ServerEngine#installTaskRuntime`. So task-capable tools registered in another extension's `bootstrap` pass the `DefaultToolRegistry#register` check even when that extension comes first. Bootstrap `TasksExtension#attach`: `TaskMethodHandlers#register` ⇒ list_changed wiring ⇒ janitor start.
 
 Registration check: registering a `REQUIRED` or `OPTIONAL` tool w/o tasks extension (`TaskRuntime#executionConfigured`) ⇒ `IllegalStateException("Tool '<name>' declares task support, which requires TasksExtension")`, at build (bootstrap registrations ⇒ build fails, server closed) or after it `DefaultToolRegistry#register`. Extensions bootstrap before registrations, so the runtime is already installed.
 
@@ -53,7 +53,7 @@ Verdict: cache + push **routing**, no access control. A `TaskRoute` (session + p
 - Threading: `TaskEntry` lock guards publish + route + notify. `TaskEntry#notifyIfNewer` gates on `notifiedRevision`, so a publisher that lost the race never sends a stale status. Sends run under the lock, so session status uses `offerEvent` (slow client ⇒ its stream closes, publishers never park) `DefaultTachyonServer#notifyTaskStatus`.
 - Janitor every 30s removes entries past `createdAt + ttl` (any status, any route) or terminal and cached longer than keepAlive `TaskEntry#isExpired`, `TaskEngine#runJanitorSweep`. Eviction drops the route: later status reaches listeners only.
 
-Notification routing `McpTaskBinding#onStatus` ⇒ [DefaultTachyonServer#notifyTaskStatus](https://github.com/tachyonmcp/tachyon/blob/4316204b/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java): routed ⇒ that session gets `notifications/tasks/status` (gone ⇒ nothing, no fallback); always also `SubscriptionRegistry#notifyTaskStatus` → `notifications/tasks` on `subscriptions/listen` streams naming the taskId. Listener ids are pre-authorized: `SubscriptionsListenHandler#handleAsync` narrows the filter to `TaskRuntime#readableTaskIds` (⇒ `TaskEngine#readableTaskIds`) (connector `get` per id with the listener's ctx, fail closed, nothing cached) before `SubscriptionRegistry#activate`, so the ack echoes only honored ids (2026-07-28 subscriptions: ack = honored subset). Eviction/route loss changes nothing for listeners. Checked once per stream, not per event. Never broadcast. Session payloads use the session protocol's `ProtocolResponseMapper#encode`.
+Notification routing `McpTaskBinding#onStatus` ⇒ [DefaultTachyonServer#notifyTaskStatus](https://github.com/tachyonmcp/tachyon/blob/16ca0f84/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java): routed ⇒ that session gets `notifications/tasks/status` (gone ⇒ nothing, no fallback); always also `SubscriptionRegistry#notifyTaskStatus` → `notifications/tasks` on `subscriptions/listen` streams naming the taskId. Listener ids are pre-authorized: `SubscriptionsListenHandler#handleAsync` narrows the filter to `TaskRuntime#readableTaskIds` (⇒ `TaskEngine#readableTaskIds`) (connector `get` per id with the listener's ctx, fail closed, nothing cached) before `SubscriptionRegistry#activate`, so the ack echoes only honored ids (2026-07-28 subscriptions: ack = honored subset). Eviction/route loss changes nothing for listeners. Checked once per stream, not per event. Never broadcast. Session payloads use the session protocol's `ProtocolResponseMapper#encode`.
 
 History: beta.30 inferred the route from the `OutboundSseStreamMessageRouter` ThreadLocal and broadcast unrouted status to every session; beta.31 (#393) made the session an owner with `visibleTo` gates. Both replaced by explicit route + connector access.
 
@@ -85,11 +85,11 @@ Gates thrown from `decode` as `RequestMappingException` `RequestMappingException
 
 ## 🔌 Temporal integration
 
-`TemporalTaskExecutionEngine` → `connector()`; MCP task id = Workflow id; routes (`TemporalTaskRoute`) define workflow type, start args, status query, snapshot mapper, input update `TemporalTaskExecutionEngine`. Test double: [`tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/TestTaskConnector.java`](https://github.com/tachyonmcp/tachyon/blob/4316204b/tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/TestTaskConnector.java). See [[integrations]].
+`TemporalTaskExecutionEngine` → `connector()`; MCP task id = Workflow id; routes (`TemporalTaskRoute`) define workflow type, start args, status query, snapshot mapper, input update `TemporalTaskExecutionEngine`. Test double: [`tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/TestTaskConnector.java`](https://github.com/tachyonmcp/tachyon/blob/16ca0f84/tachyon-testkit/src/main/java/dev/tachyonmcp/testkit/TestTaskConnector.java). See [[integrations]].
 
 Related: [[feature-registries]], [[extensions]], [[protocol-versions]].
 
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/tasks.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/tasks.md) · updated 2026-09-27 · verified at [`4316204b`](https://github.com/tachyonmcp/tachyon/commit/4316204b) · tags [concept, tasks, experimental]</sub>
+<sub>📄 source [`.llm-wiki/concepts/tasks.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/tasks.md) · updated 2026-09-27 · verified at [`16ca0f84`](https://github.com/tachyonmcp/tachyon/commit/16ca0f84) · tags [concept, tasks, experimental]</sub>
