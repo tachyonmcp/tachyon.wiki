@@ -25,8 +25,8 @@ graph TD
 | `tachyon-core` | Everything runtime | [[tachyon-core]] |
 | `tachyon-kotlin` | DSL + coroutines | [[tachyon-kotlin]] |
 | `tachyon-kotlin-kt-schema` | Reflection JSON-schema factory for Kotlin classes | [[tachyon-kotlin]] |
-| [`extensions/tachyon-extensions`](https://github.com/tachyonmcp/tachyon/blob/55b278f2/extensions/tachyon-extensions) | Sample tools; depends on skills for compat | [[tachyon-extensions]] |
-| [`extensions/tachyon-extensions-skills`](https://github.com/tachyonmcp/tachyon/blob/55b278f2/extensions/tachyon-extensions-skills) | Skills extension (`skill://`) | [[tachyon-extensions-skills]] |
+| [`extensions/tachyon-extensions`](https://github.com/tachyonmcp/tachyon/blob/e1dcfc68/extensions/tachyon-extensions) | Sample tools; depends on skills for compat | [[tachyon-extensions]] |
+| [`extensions/tachyon-extensions-skills`](https://github.com/tachyonmcp/tachyon/blob/e1dcfc68/extensions/tachyon-extensions-skills) | Skills extension (`skill://`) | [[tachyon-extensions-skills]] |
 | `tachyon-testkit` | HTTP test clients/asserts | [[tachyon-testkit]] |
 | `integrations/*` | 6 modules (`pom.xml`) | [[integrations]] |
 | `tachyon-bom` | `dependencyManagement` only, **no `<parent>`** so importing it never leaks the build's own third-party versions | — |
@@ -34,17 +34,17 @@ graph TD
 
 ## 🎯 The one type users hold
 
-`TachyonServer` interface `TachyonServer` — `AutoCloseable`, exposes registries `tools()/resources()/prompts()/tasks()/completions()`, `annotations(...)`, `notifications()`, `start()`, `port()`, `close()`. Factory `TachyonServer.builder()` → `DefaultServerBuilder` (`DefaultServerBuilder#network`).
+`TachyonServer` interface `TachyonServer` — `AutoCloseable`, exposes registries `tools()/resources()/prompts()/completions()`, `extension(Class)`, `annotations(...)`, `notifications()`, `start()`, `port()`, `close()`. Factory `TachyonServer.builder()` → `DefaultServerBuilder` (`DefaultServerBuilder#network`).
 
 Two-phase: `build()` constructs server + runs registrations, **no socket**; `start()` binds Netty.
 
 ## 🏗️ Build → start flow
 
-1. `DefaultServerBuilder.build()` [DefaultServerBuilder#build](https://github.com/tachyonmcp/tachyon/blob/55b278f2/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultServerBuilder.java):
+1. `DefaultServerBuilder.build()` [DefaultServerBuilder#build](https://github.com/tachyonmcp/tachyon/blob/e1dcfc68/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultServerBuilder.java):
    - default in-memory `SessionEventStore` + `SessionStore`
-   - tasks enabled ⇒ auto-add `TasksExtension` if absent
+   - extensions: `withExtensions` instances first, then one per `withExtension` type (fresh builder `build()` per server; duplicate id ⇒ IAE) `DefaultServerBuilder#resolveExtensions`
    - executor = `threadFactory` given ? thread-per-task : VT executor `tachyon-vt-*` (`DefaultTachyonServer#defaultExecutor`)
-   - `new DefaultTachyonServer(...)` → run `withTools/withResources/...` callbacks → annotation providers → `validateConfiguration()`; any throw ⇒ `close()` + rethrow.
+   - `new DefaultTachyonServer(...)` → run `withTools/withResources/...` callbacks → annotation providers (each tool registration checks task support against the installed task runtime, `DefaultToolRegistry#register`); any throw ⇒ `close()` + rethrow.
 2. `DefaultTachyonServer` ctor `DefaultTachyonServer`: registries, `registerDefaults()` (`DefaultTachyonServer#registerDefaults`), `bootstrapExtensions()` (`DefaultTachyonServer#bootstrapExtensions`), change listeners (`DefaultTachyonServer#setupChangeListeners`), session janitor if sessions on.
 3. `start()` `DefaultTachyonServer#start`: lifecycle `ReentrantLock`, `new NettyServer(this, NettyServerConfig…)`, record bound host/port.
 4. `close()` `DefaultTachyonServer` → see [[concurrency]].
@@ -64,13 +64,13 @@ Two-phase: `build()` constructs server + runs registrations, **no socket**; `sta
 
 ## 🔧 Build commands
 
-`Makefile` targets: `build` (mvn verify), `test`, `lint`, `format`, `ci` = one reactor for clean + lint + build + revapi then the JMH gate, `ci-lite` (same without report plugins), `conformance`, `examples`, `mcp-inspector`. CI runs `make ci` on JDK 21 and `make ci-lite` on the compatibility JDKs ([`.github/workflows/build.yml`](https://github.com/tachyonmcp/tachyon/blob/55b278f2/.github/workflows/build.yml)). Details [[testing]].
+`Makefile` targets: `build` (mvn verify), `test`, `lint`, `format`, `ci` = one reactor for clean + lint + build + revapi then the JMH gate, `ci-lite` (same without report plugins), `conformance`, `examples`, `mcp-inspector`. CI runs `make ci` on JDK 21 and `make ci-lite` on the compatibility JDKs ([`.github/workflows/build.yml`](https://github.com/tachyonmcp/tachyon/blob/e1dcfc68/.github/workflows/build.yml)). Details [[testing]].
 
-Release ([`.github/workflows/release.yml`](https://github.com/tachyonmcp/tachyon/blob/55b278f2/.github/workflows/release.yml)) sets the version with `versions:set -DprocessAllModules=true`, then `make deploy` (= `clean deploy -P release,lint -Drevapi.skip=false` plus the shared `MAVEN_TEST_ARGS` thread caps) — so API compatibility is enforced on the artifact that ships, the enforcer bans SNAPSHOT deps, and `cyclonedx-maven-plugin` attaches an aggregate SBOM (`target/bom.json`). Upload to Central is opt-in: without `PUBLISH=true` the Makefile passes `-DskipPublishing=true`, which is what `workflow_dispatch` with `dry_run: true` does — full build, tests, GPG signing and SBOM, nothing published. Details [[testing]].
+Release ([`.github/workflows/release.yml`](https://github.com/tachyonmcp/tachyon/blob/e1dcfc68/.github/workflows/release.yml)) sets the version with `versions:set -DprocessAllModules=true`, then `make deploy` (= `clean deploy -P release,lint -Drevapi.skip=false` plus the shared `MAVEN_TEST_ARGS` thread caps) — so API compatibility is enforced on the artifact that ships, the enforcer bans SNAPSHOT deps, and `cyclonedx-maven-plugin` attaches an aggregate SBOM (`target/bom.json`). Upload to Central is opt-in: without `PUBLISH=true` the Makefile passes `-DskipPublishing=true`, which is what `workflow_dispatch` with `dry_run: true` does — full build, tests, GPG signing and SBOM, nothing published. Details [[testing]].
 
-`make lint` also runs [`.github/scripts/check-poms.py`](https://github.com/tachyonmcp/tachyon/blob/55b278f2/.github/scripts/check-poms.py): the parentless `tachyon-bom` inherits nothing, so that script asserts it lists exactly the `dev.tachyonmcp` artifacts the root pom manages and pins the same plugin versions, and that every published module declares a unique `automatic.module.name` (written to `Automatic-Module-Name`). `maven-enforcer-plugin` covers Maven/Java version and plugin-version pinning. Python 3 is required at build time for `tachyon-core`'s `ts2java.py` generation (`-Dts2java.skip=true` opts out).
+`make lint` also runs [`.github/scripts/check-poms.py`](https://github.com/tachyonmcp/tachyon/blob/e1dcfc68/.github/scripts/check-poms.py): the parentless `tachyon-bom` inherits nothing, so that script asserts it lists exactly the `dev.tachyonmcp` artifacts the root pom manages and pins the same plugin versions, and that every published module declares a unique `automatic.module.name` (written to `Automatic-Module-Name`). `maven-enforcer-plugin` covers Maven/Java version and plugin-version pinning. Python 3 is required at build time for `tachyon-core`'s `ts2java.py` generation (`-Dts2java.skip=true` opts out).
 
 
 ---
 
-<sub>📄 source [`.llm-wiki/overview.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/overview.md) · updated 2026-09-25 · verified at [`55b278f2`](https://github.com/tachyonmcp/tachyon/commit/55b278f2) · tags [concept, architecture]</sub>
+<sub>📄 source [`.llm-wiki/overview.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/overview.md) · updated 2026-09-26 · verified at [`e1dcfc68`](https://github.com/tachyonmcp/tachyon/commit/e1dcfc68) · tags [concept, architecture]</sub>
