@@ -18,7 +18,7 @@ Verdict: handlers produce protocol-neutral `ServerError(kind, message, data)` (r
 | `MISSING_REQUIRED_CLIENT_CAPABILITY` | -32003 | -32021 | 400 |
 | `UNSUPPORTED_PROTOCOL_VERSION` | -32004 | -32022 | 400 |
 
-Extension gate: `ServerErrors.missingRequiredExtension(id)` ⇒ `MISSING_REQUIRED_CLIENT_CAPABILITY`, message `Requires the '<id>' extension`, `data.requiredCapabilities.extensions.<id>:{}` [ServerErrors#missingRequiredExtension](https://github.com/tachyonmcp/tachyon/blob/0ac33032/tachyon-core/src/main/java/dev/tachyonmcp/core/server/domain/ServerErrors.java). See [[extensions]].
+Extension gate: `ServerErrors.missingRequiredExtension(id)` ⇒ `MISSING_REQUIRED_CLIENT_CAPABILITY`, message `Requires the '<id>' extension`, `data.requiredCapabilities.extensions.<id>:{}` [ServerErrors#missingRequiredExtension](https://github.com/tachyonmcp/tachyon/blob/a3cf5df7/tachyon-core/src/main/java/dev/tachyonmcp/core/server/domain/ServerErrors.java). See [[extensions]].
 
 2025 mapper always HTTP 200 (`JsonRpcError` default). ⚠️ `UnsupportedProtocolVersionHandler` always uses **latest** protocol mapper + HTTP 400 `UnsupportedProtocolVersionHandler#channelRead`.
 
@@ -35,7 +35,7 @@ Extension gate: `ServerErrors.missingRequiredExtension(id)` ⇒ `MISSING_REQUIRE
 
 Dispatcher-level `McpDispatcher.handleHandlerError` `McpDispatcher#handleHandlerError`: `CancellationException` ⇒ internal error + `Cancelled`; `RequestMappingException` ⇒ its error; other ⇒ `ServerErrors#fromUnhandledException(cause, "Internal error")` (argument exceptions ⇒ invalid params, rest ⇒ internal error). Serialization failure ⇒ `"Failed to encode response"` + `SerializationFailed` outcome `OperationOutcome`.
 
-Subscription transport failures produce `StreamFailed(causeType, cause?)`, with throwable capture gated by `exceptionDetail` [McpDispatcher#handleHandlerError](https://github.com/tachyonmcp/tachyon/blob/0ac33032/tachyon-core/src/main/java/dev/tachyonmcp/core/server/McpDispatcher.java); see [[observability]].
+Subscription transport failures produce `StreamFailed(causeType, cause?)`, with throwable capture gated by `exceptionDetail` [McpDispatcher#handleHandlerError](https://github.com/tachyonmcp/tachyon/blob/a3cf5df7/tachyon-core/src/main/java/dev/tachyonmcp/core/server/McpDispatcher.java); see [[observability]].
 
 `tools/call` cancel ⇒ `"Tool call cancelled"` `ToolsCallHandler#handlerError`. Output-schema failure ⇒ **tool result** `isError` (not JSON-RPC error).
 
@@ -43,7 +43,7 @@ Subscription transport failures produce `StreamFailed(causeType, cause?)`, with 
 
 | Status | When | Proof |
 |---|---|---|
-| 400 | missing `MCP-Session-Id` (stateful) ; duplicate singleton MCP header ; malformed body — JSON-RPC error body, `-32700` for a JSON syntax failure or `-32600` for well-formed JSON that isn't a JSON-RPC envelope, per `JsonRpcCodec.Parse#invalidRequest` | `McpDispatcher#dispatchTrackedRequestAsync`, `McpHeaderGuardHandler#hasDuplicateSingleton`, `McpDispatcher#malformedBodyError` |
+| 400 | missing `MCP-Session-Id` (stateful) ; duplicate singleton MCP header ; absolute-form target whose authority ≠ `Host` (bare 400, closes) ; malformed body — JSON-RPC error body, `-32700` for a JSON syntax failure or `-32600` for well-formed JSON that isn't a JSON-RPC envelope, per `JsonRpcCodec.Parse#invalidRequest` | `McpDispatcher#dispatchTrackedRequestAsync`, `McpHeaderGuardHandler#hasDuplicateSingleton`, `DnsRebindingProtectionHandler#channelRead`, `McpDispatcher#malformedBodyError` |
 
 ⚠️ A SEP-2243 mirror disagreeing with the body is **not** here — it is a JSON-RPC error, coded per negotiated version (400/-32020 on 2026-07-28, 200/-32001 on 2025-11-25) via `ChannelHandlerUtils#rejectWithServerError` — [[protocol-versions]].
 | 403 | DNS-rebinding guard | `DnsRebindingProtectionHandler#reject` |
@@ -60,4 +60,4 @@ Related: [[request-lifecycle]], [[security-guards]], [[protocol-versions]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/errors.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/errors.md) · updated 2026-09-23 · verified at [`0ac33032`](https://github.com/tachyonmcp/tachyon/commit/0ac33032) · tags [concept, errors, protocol]</sub>
+<sub>📄 source [`.llm-wiki/concepts/errors.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/errors.md) · updated 2026-09-27 · verified at [`a3cf5df7`](https://github.com/tachyonmcp/tachyon/commit/a3cf5df7) · tags [concept, errors, protocol]</sub>
