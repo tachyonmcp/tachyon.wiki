@@ -65,7 +65,7 @@ Capability requirement inside a handler: throw `MissingRequiredClientCapabilityE
 | Id | Impl | Mode | Page |
 |---|---|---|---|
 | `io.modelcontextprotocol/tasks` | `TasksExtension` (`tachyon-extensions-tasks`, via `withExtension`) | ALWAYS | [[tasks]] |
-| `io.modelcontextprotocol/skills` | `SkillsExtension` (via `withExtension`; instance `builder()` deprecated) | ALWAYS, negotiation via builder (default **OPTIONAL**, same as SPI default; `REQUIRED` opt-in) | [[tachyon-extensions-skills]] |
+| `io.modelcontextprotocol/skills` | `SkillsExtension` (via `withExtension` only) | ALWAYS, negotiation via builder (default **OPTIONAL**, same as SPI default; `REQUIRED` opt-in) | [[tachyon-extensions-skills]] |
 | `dev.tachyonmcp/kotlin-coroutines` | `CoroutineRuntime` (internal, lifecycle only) | NEVER | [[tachyon-kotlin]] |
 
 Related: [[feature-registries]], [[protocol-versions]].
@@ -73,4 +73,4 @@ Related: [[feature-registries]], [[protocol-versions]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/extensions.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/extensions.md) · updated 2026-09-27 · verified at [`16ca0f84`](https://github.com/tachyonmcp/tachyon/commit/16ca0f84) · tags [concept, extensions, spi]</sub>
+<sub>📄 source [`.llm-wiki/concepts/extensions.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/extensions.md) · updated 2026-09-28 · verified at [`16ca0f84`](https://github.com/tachyonmcp/tachyon/commit/16ca0f84) · tags [concept, extensions, spi]</sub>
