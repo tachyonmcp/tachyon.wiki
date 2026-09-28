@@ -6,13 +6,13 @@ Verdict: **platform** threads for Netty I/O, **virtual thread per task** for eve
 
 | Work | Thread | Proof |
 |---|---|---|
-| accept, decode HTTP, validation handlers, writes | `netty-io` platform EL | [NettyServer#NettyServer](https://github.com/tachyonmcp/tachyon/blob/cbfbcd7f/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/NettyServer.java) |
-| body parse + dispatch + handler | `tachyon-vt-N` VT (or custom `threadFactory`) | [DefaultTachyonServer#defaultExecutor](https://github.com/tachyonmcp/tachyon/blob/cbfbcd7f/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java), [McpOperationHandler#handlePost](https://github.com/tachyonmcp/tachyon/blob/cbfbcd7f/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpOperationHandler.java) |
-| POST-SSE final response finalize | VT | [McpOperationHandler#completePostRequest](https://github.com/tachyonmcp/tachyon/blob/cbfbcd7f/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpOperationHandler.java) |
-| session/task janitors | daemon single-thread scheduler | [AbstractJanitor#start](https://github.com/tachyonmcp/tachyon/blob/cbfbcd7f/tachyon-core/src/main/java/dev/tachyonmcp/core/server/internal/AbstractJanitor.java) |
-| slow handler watchdog log | daemon `handler-watchdog` (only when DEBUG) | [HandlerWatchdog#SCHEDULER](https://github.com/tachyonmcp/tachyon/blob/cbfbcd7f/tachyon-core/src/main/java/dev/tachyonmcp/core/server/HandlerWatchdog.java) |
-| extension shutdown | VT `ext-shutdown-<id>` | [DefaultTachyonServer#shutdownExtensions](https://github.com/tachyonmcp/tachyon/blob/cbfbcd7f/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java) |
-| transport-triggered subscription terminal observation | server executor; fallback VT after shutdown rejection (graceful shutdown uses its caller) | [SubscriptionsListenHandler#executeCompletion](https://github.com/tachyonmcp/tachyon/blob/cbfbcd7f/tachyon-core/src/main/java/dev/tachyonmcp/core/server/handlers/SubscriptionsListenHandler.java) |
+| accept, decode HTTP, validation handlers, writes | `netty-io` platform EL | [NettyServer#NettyServer](https://github.com/tachyonmcp/tachyon/blob/16f22b51/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/NettyServer.java) |
+| body parse + dispatch + handler | `tachyon-vt-N` VT (or custom `threadFactory`) | [DefaultTachyonServer#defaultExecutor](https://github.com/tachyonmcp/tachyon/blob/16f22b51/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java), [McpOperationHandler#handlePost](https://github.com/tachyonmcp/tachyon/blob/16f22b51/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpOperationHandler.java) |
+| POST-SSE final response finalize | VT | [McpOperationHandler#completePostRequest](https://github.com/tachyonmcp/tachyon/blob/16f22b51/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpOperationHandler.java) |
+| session/task janitors | daemon single-thread scheduler | [AbstractJanitor#start](https://github.com/tachyonmcp/tachyon/blob/16f22b51/tachyon-core/src/main/java/dev/tachyonmcp/core/server/internal/AbstractJanitor.java) |
+| slow handler watchdog log | daemon `handler-watchdog` (only when DEBUG) | [HandlerWatchdog#SCHEDULER](https://github.com/tachyonmcp/tachyon/blob/16f22b51/tachyon-core/src/main/java/dev/tachyonmcp/core/server/HandlerWatchdog.java) |
+| extension shutdown | VT `ext-shutdown-<id>` | [DefaultTachyonServer#shutdownExtensions](https://github.com/tachyonmcp/tachyon/blob/16f22b51/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java) |
+| transport-triggered subscription terminal observation | server executor; fallback VT after shutdown rejection (graceful shutdown uses its caller) | [SubscriptionsListenHandler#executeCompletion](https://github.com/tachyonmcp/tachyon/blob/16f22b51/tachyon-core/src/main/java/dev/tachyonmcp/core/server/handlers/SubscriptionsListenHandler.java) |
 | Kotlin coroutines | dispatcher over server executor | [[tachyon-kotlin]] |
 
 Ack timestamp publication and stream exception capture: [[observability]].
@@ -23,7 +23,7 @@ Ack timestamp publication and stream exception capture: [[observability]].
 
 ## 🧶 ThreadLocal dispatch context
 
-`OutboundSseStreamMessageRouter.withDispatchContext(sessionId, stream, action)` sets ThreadLocals only during **decode + handler kickoff** `McpDispatcher#invokeHandlerAsync`. Consequence: notifications sent synchronously from handler thread route onto POST-SSE stream; from another thread (async continuation) they fall back to session GET connection. Task push routes instead come from the task-augmented tool call and stay fixed; routing in [DefaultTachyonServer#notifyTaskStatus](https://github.com/tachyonmcp/tachyon/blob/cbfbcd7f/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java) is described in [[tasks]]. Test: [`tachyon-core/src/test/java/dev/tachyonmcp/core/transport/netty/ForeignThreadContinuationTest.java`](https://github.com/tachyonmcp/tachyon/blob/cbfbcd7f/tachyon-core/src/test/java/dev/tachyonmcp/core/transport/netty/ForeignThreadContinuationTest.java).
+`OutboundSseStreamMessageRouter.withDispatchContext(sessionId, stream, action)` sets ThreadLocals only during **decode + handler kickoff** `McpDispatcher#invokeHandlerAsync`. Consequence: notifications sent synchronously from handler thread route onto POST-SSE stream; from another thread (async continuation) they fall back to session GET connection. Task push routes instead come from the task-augmented tool call and stay fixed; routing in [DefaultTachyonServer#notifyTaskStatus](https://github.com/tachyonmcp/tachyon/blob/16f22b51/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java) is described in [[tasks]]. Test: [`tachyon-core/src/test/java/dev/tachyonmcp/core/transport/netty/ForeignThreadContinuationTest.java`](https://github.com/tachyonmcp/tachyon/blob/16f22b51/tachyon-core/src/test/java/dev/tachyonmcp/core/transport/netty/ForeignThreadContinuationTest.java).
 
 ## 🛑 Cancellation chain
 
@@ -31,17 +31,22 @@ client `notifications/cancelled` → `inboundRequests.get(key).cancel(true)` →
 
 ## 🧮 Shutdown (graceful)
 
-[DefaultTachyonServer#close](https://github.com/tachyonmcp/tachyon/blob/cbfbcd7f/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java):
+[DefaultTachyonServer#close](https://github.com/tachyonmcp/tachyon/blob/16f22b51/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java):
 
-1. Refuse if called on Netty event loop (would deadlock drain) [DefaultTachyonServer#requireNotOnEventLoop](https://github.com/tachyonmcp/tachyon/blob/cbfbcd7f/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java).
-2. `netty.stopAccepting()` — close server socket, keep children.
+1. Refuse `close()`/`stop()` on a Netty event loop (would deadlock drain) [DefaultTachyonServer#requireNotOnEventLoop](https://github.com/tachyonmcp/tachyon/blob/16f22b51/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java).
+2. `netty.stopAccepting()` — close server socket, keep children. Bounded wait `NettyServer#await`.
 3. `deadline = now + runtime.shutdownGracePeriod` (5s default).
-4. `operations.drain(deadline)` — stop admission, wait `active==0`. Admission counts until **both** dispatch future and `transportCompletion` (response flushed) done `OperationTracker`.
-5. `executor.shutdown()` + await remaining, else `shutdownNow`.
-6. `subscriptionRegistry.closeAll()` (graceful listen results), extensions shutdown within deadline, task janitor stop, `sessionManager.close()`, event store close.
-7. `finally` `netty.close()`.
+4. `subscriptionRegistry.closeAll()` — graceful listen results first; a listen response pends for the stream's life, so a later drain would wait out the whole grace. Also closes the registry: a listen admitted earlier that activates later gets ack + graceful result at once `SubscriptionRegistry#activate`.
+5. `operations.drain(deadline)` — stop admission, wait `active==0`. Admission counts until **both** dispatch future and `transportCompletion` (response flushed) done `OperationTracker`.
+6. `executor.shutdown()` + await remaining, else `shutdownNow`.
+7. Extensions shutdown within deadline, task janitor stop, `sessionManager.close()`, event store close.
+8. `finally` `netty.close()` + `transport = null` — close children (unsent bytes dropped), `shutdownGracefully(0, grace)`. Each wait `awaitUninterruptibly(runtime.shutdownGracePeriod)`, read from the engine config: interrupt restored after, timeout ⇒ warn + continue, so neither an interrupted drain nor a wedged loop (only `pipelineCustomizer` handlers or a bug run there; user handlers run on the executor) hangs shutdown `NettyServer#close`.
 
-New requests during drain ⇒ `RejectedExecutionException` ⇒ 503 "Server shutting down". Tests: `ServerShutdownGraceTest`, e2e `ShutdownDrainTest`.
+New requests during drain ⇒ `RejectedExecutionException` ⇒ 503 "Server shutting down". Tests: `ServerShutdownGraceTest`, e2e `ShutdownDrainTest`, e2e `ServerRestartTest#shutdownEndsListenStreamGracefullyWithoutWaitingOutTheGracePeriod` (stop + close).
+
+## 🔁 Stop / restart
+
+`DefaultTachyonServer#stop` = transport-only subset of close, same `lifecycleLock` + event-loop guard: `stopAccepting` ⇒ `subscriptionRegistry.closeAll()` (listen responses pend for the stream's life, so complete them before the drain waits on their flush) ⇒ `drain(deadline)` ⇒ transport `close()` ⇒ `transport = null` ⇒ `OperationTracker#reopen` + `SubscriptionRegistry#reopen`. Keeps executor, extensions, registries, sessions, event store ⇒ `start()` binds a fresh `NettyServer` (port 0 ⇒ new port), sessions resume. No-op when not started or closed; `close()` stays terminal (`start()` ⇒ ISE "Server is closed"). Past the grace, unfinished responses are dropped: a slow client or handler never extends `stop()`. Normal case ≈ drain time + milliseconds; wedged event loop ≤ `shutdownGracePeriod` per wait (stopAccepting, drain, 3 close waits), never the client's pace. `Duration.ZERO` ⇒ no transport waits: closes proceed async, so an immediate rebind of a fixed port may race. Test: e2e `ServerRestartTest` (`#stopDropsUnfinishedRequestAfterGracePeriodAndRestarts`).
 
 ## ⚠️ Rules for new code
 
@@ -57,4 +62,4 @@ Related: [[request-lifecycle]], [[sse-streams]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/concurrency.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/concurrency.md) · updated 2026-09-25 · verified at [`cbfbcd7f`](https://github.com/tachyonmcp/tachyon/commit/cbfbcd7f) · tags [concept, concurrency, virtual-threads]</sub>
+<sub>📄 source [`.llm-wiki/concepts/concurrency.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/concurrency.md) · updated 2026-09-28 · verified at [`16f22b51`](https://github.com/tachyonmcp/tachyon/commit/16f22b51) · tags [concept, concurrency, virtual-threads]</sub>
