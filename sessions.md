@@ -6,7 +6,7 @@ Verdict: **stateless by default** (`SessionConfig.enabled=false`) — a stateles
 
 | Type | Role | Proof |
 |---|---|---|
-| `Session` | Runtime: id, `SessionKey`, `SessionState`, SSE connection, backpressure, cursor, extensions, protocol, log level, resuming stream key | `Session` |
+| `Session` | Runtime: id, `SessionKey`, `SessionState`, SSE connection, backpressure, cursor, extensions, protocol, log level, resuming stream key. `send` hands every event to the connection (`false` only when none attached); slow-client hold/close is the connection's job → [[sse-streams]] | `Session`, `Session#send` |
 | `SessionState` | `INITIALIZING → ACTIVE → (DRAINING) → CLOSED` | `SessionState` |
 | `SessionKey(sessionId, generationId)` | generation fences stale work; UUID generation per create | `SessionKey`, `SessionManager#withLifecycleLock` |
 | `SessionSnapshot` | transport-free state + `expiresAt` + `revision` | `SessionSnapshot` |
@@ -27,20 +27,20 @@ Verdict: **stateless by default** (`SessionConfig.enabled=false`) — a stateles
 
 ## 💾 Persistence model
 
-`SessionManager` [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/session/SessionManager.java`](https://github.com/tachyonmcp/tachyon/blob/fae0c389/tachyon-core/src/main/java/dev/tachyonmcp/core/server/session/SessionManager.java):
+`SessionManager` [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/session/SessionManager.java`](https://github.com/tachyonmcp/tachyon/blob/4b4b6f7e/tachyon-core/src/main/java/dev/tachyonmcp/core/server/session/SessionManager.java):
 - `createSession` → `store.create(newKey, expiresAt)` under per-id `LifecycleLock` (ref-counted `ReentrantLock` map); replaced local session closed `SessionManager#createSession`, `SessionManager`.
 - `getSession` → local map, else **hydrate** from store (skip + terminate if CLOSED or expired; incompatible protocol version ⇒ empty) `SessionManager`. `getLocalSession` never hits store (used on hot paths: GET SSE, redelivery).
 - Mutations (`activate`, `protocol`, `enableExtension`, `loggingLevel`, `close`) call `onChange` → `persist` → `store.compareAndSet(expected, revision+1)`; lost CAS ⇒ **evict local** (another node owns it) `SessionManager#persist`.
 - `touch()` → `onTouch` → async expiry refresh only when within `ttl/2` of `expiresAt`, deduped per key, on persistence executor `SessionManager`.
 - Store choice is resolved once per `build()` from the published `ServerConfig`, so `TachyonServer#config` exposes the very stores the server writes to `DefaultServerBuilder#build`, `SessionConfig#sessionStoreOrDefault`.
 - ⚠️ Stateless ⇒ `NoopSessionStore`: `create` mints a snapshot it never keeps, `find` is always empty, and `compareAndSet`/`touch`/`terminate` answer **`true`** — "accepted, nothing to persist". A `false` would read as lost ownership and evict the local session on its first state change `SessionManager#persist`.
-- In-memory store `InMemorySessionStore` — `ConcurrentHashMap` keyed by session id. CAS requires same key + higher revision `InMemorySessionStore#compareAndSet`. `touch`/`terminate` are lock-free `get` → `replace`/`remove` loops: replacement snapshot built outside the map's bin monitor, lost race re-reads and retries `InMemorySessionStore#touch`, `InMemorySessionStore#terminate`. JMH: [`tachyon-core/src/test/java/dev/tachyonmcp/core/server/session/InMemorySessionStoreBenchmark.java`](https://github.com/tachyonmcp/tachyon/blob/fae0c389/tachyon-core/src/test/java/dev/tachyonmcp/core/server/session/InMemorySessionStoreBenchmark.java) (`make jmh`).
+- In-memory store `InMemorySessionStore` — `ConcurrentHashMap` keyed by session id. CAS requires same key + higher revision `InMemorySessionStore#compareAndSet`. `touch`/`terminate` are lock-free `get` → `replace`/`remove` loops: replacement snapshot built outside the map's bin monitor, lost race re-reads and retries `InMemorySessionStore#touch`, `InMemorySessionStore#terminate`. JMH: [`tachyon-core/src/test/java/dev/tachyonmcp/core/server/session/InMemorySessionStoreBenchmark.java`](https://github.com/tachyonmcp/tachyon/blob/4b4b6f7e/tachyon-core/src/test/java/dev/tachyonmcp/core/server/session/InMemorySessionStoreBenchmark.java) (`make jmh`).
 
 ## 📚 Event log
 
 Stateless ⇒ `NoopSessionEventStore`: `append` discards, `drain` returns the cursor, so `replay` is always empty `SessionEventStore#noop`.
 
-`InMemorySessionEventStore` [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/session/InMemorySessionEventStore.java`](https://github.com/tachyonmcp/tachyon/blob/fae0c389/tachyon-core/src/main/java/dev/tachyonmcp/core/server/session/InMemorySessionEventStore.java): caps **10 000 total / 512 per session** (`InMemorySessionEventStore#DEFAULT_MAX_EVENTS`), per-session FIFO, global oldest eviction via `TreeMap headIndex` O(log n), `ReentrantLock` (VT-safe), snapshot-then-process so slow consumer never blocks append.
+`InMemorySessionEventStore` [`tachyon-core/src/main/java/dev/tachyonmcp/core/server/session/InMemorySessionEventStore.java`](https://github.com/tachyonmcp/tachyon/blob/4b4b6f7e/tachyon-core/src/main/java/dev/tachyonmcp/core/server/session/InMemorySessionEventStore.java): caps **10 000 total / 512 per session** (`InMemorySessionEventStore#DEFAULT_MAX_EVENTS`), per-session FIFO, global oldest eviction via `TreeMap headIndex` O(log n), `ReentrantLock` (VT-safe), snapshot-then-process so slow consumer never blocks append.
 
 `SessionEvent` sealed `SessionEvent`: `RequestEvent`, `OutboundRequestEvent`, `ResponseEvent`, `NotificationEvent`, `CancelEvent`. Each outbound carries `sseEventId` + `streamKey` for per-stream replay → [[sse-streams]].
 
@@ -58,7 +58,7 @@ Stateless ⇒ `NoopSessionEventStore`: `append` discards, `drain` returns the cu
 - Requests (elicitation/sampling): `sendRequest` registers pending future with `runtime.requestTimeout` (60s) and ownership `DefaultTachyonServer`. Stateless dispatch ctx refuses: "Server-to-client requests require a session" `DefaultDispatchContext#sendRequest`.
 - Broadcasts (tools/resources/prompts `list_changed`, logs) iterate **ACTIVE local** sessions only `DefaultTachyonServer#broadcastNotification`, `DefaultTachyonServer#broadcastLog`.
 
-[WireClientContext#create](https://github.com/tachyonmcp/tachyon/blob/fae0c389/tachyon-core/src/main/java/dev/tachyonmcp/core/server/session/WireClientContext.java)
+[WireClientContext#create](https://github.com/tachyonmcp/tachyon/blob/4b4b6f7e/tachyon-core/src/main/java/dev/tachyonmcp/core/server/session/WireClientContext.java)
 encodes an `ElicitationRequest` record; `toElicitationResult` validates accepted content before
 building the result. Missing/non-object content on `ACCEPT` fails; absent content on
 `DECLINE`/`CANCEL` stays null. Value builders: [[tachyon-api]].
@@ -68,4 +68,4 @@ Related: [[sse-streams]], [[configuration]], [[request-lifecycle]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/sessions.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/sessions.md) · updated 2026-09-27 · verified at [`fae0c389`](https://github.com/tachyonmcp/tachyon/commit/fae0c389) · tags [concept, session, state]</sub>
+<sub>📄 source [`.llm-wiki/concepts/sessions.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/sessions.md) · updated 2026-09-29 · verified at [`4b4b6f7e`](https://github.com/tachyonmcp/tachyon/commit/4b4b6f7e) · tags [concept, session, state]</sub>
