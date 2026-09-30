@@ -16,6 +16,7 @@
 - [[feature-registries]]
 - [[tasks]]
 - [[extensions]]
+- [[extension-api-shape]]
 - [[json-layer]]
 - [[errors]]
 - [[concurrency]]

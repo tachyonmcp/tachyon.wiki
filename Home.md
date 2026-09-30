@@ -23,6 +23,7 @@ Index into code, **not** a spec. Page vs code mismatch → code wins, fix the pa
 | [[feature-registries]] | Tools/resources/prompts/completions registries, `Mode` AUTO/ON/OFF, pagination, capability resolution |
 | [[tasks]] | Tasks: `TaskConnector` owns execution, registry caches `TaskSnapshot` by revision, legacy vs modern methods |
 | [[extensions]] | `ServerExtension` lifecycle, per-request vs initialize negotiation, method ownership, `_meta` gate |
+| [[extension-api-shape]] | Java extension registration and Kotlin skills/tasks adaptation comparison |
 | [[json-layer]] | `JsonDocument`/`JsonSchema` SPI via ServiceLoader, payload serde, networknt validator, JSON-RPC codec |
 | [[errors]] | `ServerError.Kind` → JSON-RPC code + HTTP status per protocol; exception mapping |
 | [[concurrency]] | Platform event loops vs virtual-thread handlers, no `synchronized`, `OperationTracker` shutdown drain |
@@ -49,4 +50,4 @@ Index into code, **not** a spec. Page vs code mismatch → code wins, fix the pa
 
 ---
 
-<sub>📄 source [`.llm-wiki/index.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/index.md) · updated 2026-09-18 · verified at [`f2adbaed`](https://github.com/tachyonmcp/tachyon/commit/f2adbaed) · tags [meta]</sub>
+<sub>📄 source [`.llm-wiki/index.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/index.md) · updated 2026-09-30 · verified at [`46487a0c`](https://github.com/tachyonmcp/tachyon/commit/46487a0c) · tags [meta]</sub>
