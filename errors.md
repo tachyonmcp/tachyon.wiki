@@ -18,7 +18,7 @@ Verdict: handlers produce protocol-neutral `ServerError(kind, message, data)` (r
 | `MISSING_REQUIRED_CLIENT_CAPABILITY` | -32003 | -32021 | 400 |
 | `UNSUPPORTED_PROTOCOL_VERSION` | -32004 | -32022 | 400 |
 
-Extension gate: `ServerErrors.missingRequiredExtension(id)` ⇒ `MISSING_REQUIRED_CLIENT_CAPABILITY`, message `Requires the '<id>' extension`, `data.requiredCapabilities.extensions.<id>:{}` [ServerErrors#missingRequiredExtension](https://github.com/tachyonmcp/tachyon/blob/a3cf5df7/tachyon-core/src/main/java/dev/tachyonmcp/core/server/domain/ServerErrors.java). See [[extensions]].
+Extension gate: `ServerErrors.missingRequiredExtension(id)` ⇒ `MISSING_REQUIRED_CLIENT_CAPABILITY`, message `Requires the '<id>' extension`, `data.requiredCapabilities.extensions.<id>:{}` [ServerErrors#missingRequiredExtension](https://github.com/tachyonmcp/tachyon/blob/cf8f85f7/tachyon-core/src/main/java/dev/tachyonmcp/core/server/domain/ServerErrors.java). See [[extensions]].
 
 2025 mapper always HTTP 200 (`JsonRpcError` default). ⚠️ `UnsupportedProtocolVersionHandler` always uses **latest** protocol mapper + HTTP 400 `UnsupportedProtocolVersionHandler#channelRead`.
 
@@ -35,7 +35,7 @@ Extension gate: `ServerErrors.missingRequiredExtension(id)` ⇒ `MISSING_REQUIRE
 
 Dispatcher-level `McpDispatcher.handleHandlerError` `McpDispatcher#handleHandlerError`: `CancellationException` ⇒ internal error + `Cancelled`; `RequestMappingException` ⇒ its error; other ⇒ `ServerErrors#fromUnhandledException(cause, "Internal error")` (argument exceptions ⇒ invalid params, rest ⇒ internal error). Serialization failure ⇒ `"Failed to encode response"` + `SerializationFailed` outcome `OperationOutcome`.
 
-Subscription transport failures produce `StreamFailed(causeType, cause?)`, with throwable capture gated by `exceptionDetail` [McpDispatcher#handleHandlerError](https://github.com/tachyonmcp/tachyon/blob/a3cf5df7/tachyon-core/src/main/java/dev/tachyonmcp/core/server/McpDispatcher.java); see [[observability]].
+Subscription transport failures produce `StreamFailed(causeType, cause?)`, with throwable capture gated by `exceptionDetail` [McpDispatcher#handleHandlerError](https://github.com/tachyonmcp/tachyon/blob/cf8f85f7/tachyon-core/src/main/java/dev/tachyonmcp/core/server/McpDispatcher.java); see [[observability]].
 
 `tools/call` cancel ⇒ `"Tool call cancelled"` `ToolsCallHandler#handlerError`. Output-schema failure ⇒ **tool result** `isError` (not JSON-RPC error).
 
@@ -60,4 +60,4 @@ Related: [[request-lifecycle]], [[security-guards]], [[protocol-versions]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/errors.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/errors.md) · updated 2026-09-27 · verified at [`a3cf5df7`](https://github.com/tachyonmcp/tachyon/commit/a3cf5df7) · tags [concept, errors, protocol]</sub>
+<sub>📄 source [`.llm-wiki/concepts/errors.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/errors.md) · updated 2026-10-01 · verified at [`cf8f85f7`](https://github.com/tachyonmcp/tachyon/commit/cf8f85f7) · tags [concept, errors, protocol]</sub>

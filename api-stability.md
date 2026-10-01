@@ -35,13 +35,13 @@ Descriptors/requests/config in api use `@Value.Immutable` + style `typeImmutable
 
 Native MCP annotation contracts: [[declarative-configuration]].
 
-AGENTS.md: public API needs Javadoc; no code comments unless explaining why. API/registry naming rules: [`docs/architecture/guidance.md`](https://github.com/tachyonmcp/tachyon/blob/43ee83a1/docs/architecture/guidance.md).
+AGENTS.md: public API needs Javadoc; no code comments unless explaining why. API/registry naming rules: [`docs/architecture/guidance.md`](https://github.com/tachyonmcp/tachyon/blob/cf8f85f7/docs/architecture/guidance.md).
 
 Related: [[tachyon-api]], [[tachyon-core]].
 
-Native parameter annotations are experimental: [McpParam](https://github.com/tachyonmcp/tachyon/blob/43ee83a1/tachyon-api/src/main/java/dev/tachyonmcp/api/annotations/McpParam.java) and [Meta](https://github.com/tachyonmcp/tachyon/blob/43ee83a1/tachyon-api/src/main/java/dev/tachyonmcp/api/annotations/Meta.java). Binding rules: [[declarative-configuration]].
+Native parameter annotations are experimental: [McpParam](https://github.com/tachyonmcp/tachyon/blob/cf8f85f7/tachyon-api/src/main/java/dev/tachyonmcp/api/annotations/McpParam.java) and [Meta](https://github.com/tachyonmcp/tachyon/blob/cf8f85f7/tachyon-api/src/main/java/dev/tachyonmcp/api/annotations/Meta.java). Binding rules: [[declarative-configuration]].
 
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/api-stability.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/api-stability.md) · updated 2026-09-19 · verified at [`43ee83a1`](https://github.com/tachyonmcp/tachyon/commit/43ee83a1) · tags [concept, api, compat]</sub>
+<sub>📄 source [`.llm-wiki/concepts/api-stability.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/api-stability.md) · updated 2026-10-01 · verified at [`cf8f85f7`](https://github.com/tachyonmcp/tachyon/commit/cf8f85f7) · tags [concept, api, compat]</sub>
