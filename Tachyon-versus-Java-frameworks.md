@@ -1,37 +1,51 @@
-# Tachyon versus Java frameworks
+> [!IMPORTANT]
+> 
+> All runtime images use **Alpine 3.24.2**, so distro differences are not a count in this run. The main differences are Java 21 versus 25, Netty versions, MCP adapters, and HTTP/Redis client configuration. Lettuce is now 6.8.1 across Tachyon, Spring, and Micronaut; Quarkus uses Vert.x’s Redis client.
 
-This table combines the Tachyon rerun (20261006_200227) with the five Java framework measurements from the original suite (20261006_171349). All measurements were made on 2026-10-06. The original raw results and reports are preserved.
+All six Java implementations below were measured in this run, sequentially with Tachyon first. The seventh JVM implementation, http4k, was attempted and failed its MCP initialization smoke test; it is excluded from performance ranking. No previous run measurements are mixed into this table.
 
-The benchmark configuration, Redis and catalog API configuration, host metadata, k6 version, workload and container limits match between the runs. Each implementation was measured once, sequentially: 50 VUs, 15-second ramp-up, five minutes at full load, 10-second ramp-down, 50 ms think time, and 60 seconds excluded from tool latency. Server limits were 2 CPUs / 2 GiB on an ARM64 VM with 8 vCPUs / 8 GiB.
+| Framework | MCP req/s | Avg tool ms | Weighted tool P95 ms | Avg CPU % | Avg RAM MiB |
+|---|---:|---:|---:|---:|---:|
+| quarkus | 6,791 | 0.934 | 2.320 | 55.8 | 182.9 |
+| micronaut | 6,721 | 1.224 | 2.847 | 80.6 | 209.7 |
+| tachyon | 6,686 | 1.124 | 2.845 | 71.4 | 195.1 |
+| java-vt | 6,487 | 1.350 | 3.264 | 92.6 | 299.1 |
+| java | 6,460 | 1.218 | 2.973 | 90.2 | 309.0 |
+| java-webflux | 6,029 | 1.698 | 3.670 | 132.4 | 585.9 |
+| http4k (initialization failed) | — | — | — | — | — |
 
-| Implementation | MCP req/s | Avg tool ms | P95 tool ms* | Avg RAM MiB | Measurement |
-|---|---:|---:|---:|---:|---|
-| Tachyon 1.0.0 | 6,783 | 1.062 | 2.74 | 172.2 | Tachyon rerun |
-| Quarkus | 6,717 | 1.063 | 2.86 | 176.8 | Original suite |
-| Micronaut | 6,609 | 1.431 | 3.48 | 203.0 | Original suite |
-| Spring MVC | 6,305 | 1.397 | 3.65 | 325.4 | Original suite |
-| Spring virtual threads | 6,146 | 1.461 | 3.61 | 305.2 | Original suite |
-| Spring WebFlux | 6,023 | 1.715 | 3.79 | 619.6 | Original suite |
+All six measured servers had zero HTTP failures and zero MCP errors. Five passed 100% of k6 checks; WebFlux failed one get_user_cart check out of 979,904 total checks (k6 displays 99.99%). The check verifies parsable content, a user ID, at least one cart item and exactly five history entries. The failing response was not captured, so its cause is unverified. See summary.json for counts and per-tool measurements, and each server directory for raw k6 output and resource samples.
 
-All workload checks passed for every measurement; HTTP and MCP errors were zero.
+## Workload and reproduction
 
-Tachyon uses EPOLL with JsonSchemaValidator.noop() for input and output. Quarkus MCP 1.10.1 generates schemas and checks required arguments and expected JSON types, but its benchmark does not perform full tool JSON Schema validation. Thus disabling full schema validation in Tachyon removes that additional workload relative to Quarkus; it does not make every implementation detail identical. [Quarkus 1.10.1 argument handling](https://github.com/quarkiverse/quarkus-mcp-server/blob/1.10.1/core/runtime/src/main/java/io/quarkiverse/mcp/server/runtime/FeatureManagerBase.java#L250).
+Used the README Compose infrastructure, seeding, protocol smoke test, and run_benchmark.sh workflow. The measured suite command was:
 
-This is a valid descriptive comparison of these local measurements, rather than evidence of a statistically established framework ranking. Tachyon's observed throughput is about 1% above Quarkus, and their average tool latencies are effectively tied; one sample per implementation cannot establish that this small difference is repeatable.
+```bash
+./benchmark/run_benchmark.sh tachyon java java-vt java-webflux quarkus micronaut
+```
 
-The implementations retain different session behavior and I/O concurrency. Each iteration has eight counted MCP requests; Tachyon and Micronaut send 12 actual HTTP requests per iteration, while the other implementations send 16. Java-vt uses Temurin Java 25.0.4.1 on Alpine; the others use Java 21.0.12.1. See the [original comparison](../20261006_171349/comparison.md) for runtime details.
+One run per implementation; 50 virtual users, 15-second ramp-up, five minutes at full load, 10-second ramp-down, and 50 ms think time per iteration. The first 60 seconds are excluded from tool latency. Redis was flushed and re-seeded before each server. Limits: 2 CPUs / 2 GiB per MCP container, Redis 0.5 CPU / 512 MiB, HTTP API 2 CPUs / 2 GiB. ARM64 Podman VM: 8 vCPUs / 8 GiB. Actual versions and image/container configuration are in environment.json and reproduction/metadata.
 
-MCP req/s includes initialize, tools/call and tools/list across the complete run, including warmup and ramps; notifications and session DELETE are excluded. RAM covers the whole sampled run. *P95 tool ms is the suite's count-weighted mean of the three individual tool P95s, not the percentile of a pooled latency distribution.
+The host lacks k6 and has Bash 3; the README commands ran inside the existing runner image with Bash, Python, Docker Compose and k6, using host networking and the Podman socket. Compose overrides select built images. Java virtual threads uses the existing Temurin 25 Alpine runtime workaround for a Podman storage error with the configured Ubuntu image; its application code is unchanged. The other measured servers use Temurin 21.
 
-| Implementation | Search avg ms | Cart avg ms | Checkout avg ms |
+Tachyon was rebuilt with --no-cache after upgrading Lettuce to 6.8.1.RELEASE, matching the Spring and Micronaut Redis clients. It uses Tachyon 1.0.0, Netty 4.2.18.Final, EPOLL, SLF4J 2.0.20, declarative @McpTool methods, Java request/response records, and schemas generated by kt-schema-apt 0.9.0. Runtime JSON Schema validation remains disabled. All Netty modules are aligned through the BOM; Lettuce's Netty 4.1 dependencies do not downgrade Tachyon. Maven packaging passed four protocol tests before the Docker rebuild.
+
+http4k 6.46.0.0 / Undertow could not initialize: its streaming adapter attempted blocking request-body IO on an I/O thread (UT000126), returning an empty SSE response. Its server code was left unchanged. See reproduction/metadata/http4k-failure.log. The benchmark script's http4k container mappings were corrected at the user's request; these entries were not used because http4k failed before load.
+
+## Interpretation
+
+MCP req/s counts initialize, tools/list and tools/call across the complete run, including ramps and warmup, excluding initialized notifications and session DELETE. Each iteration counts eight MCP requests. This is closed-loop throughput with think time, not a saturation capacity measurement. Implementations differ in session handling, serialization, threads and I/O.
+
+Average tool latency is a count-weighted mean of the three tool means after warmup. The displayed weighted P95 is a count-weighted mean of the three tool P95 values, not a pooled percentile. Per-tool P95s are available below. CPU and RAM average the entire sampled load run, including warmup and ramps; 100% CPU denotes one core. Small differences in this single sequential run do not establish statistically significant rankings.
+
+| Framework | Search avg / P95 ms | Cart avg / P95 ms | Checkout avg / P95 ms |
 |---|---:|---:|---:|
-| Tachyon 1.0.0 | 1.460 | 0.985 | 0.741 |
-| Quarkus | 1.234 | 1.099 | 0.857 |
-| Micronaut | 1.537 | 1.523 | 1.233 |
-| Spring MVC | 1.659 | 1.217 | 1.314 |
-| Spring virtual threads | 1.671 | 1.290 | 1.420 |
-| Spring WebFlux | 2.020 | 1.648 | 1.477 |
-
+| tachyon | 1.536 / 4.141 | 1.047 / 2.521 | 0.789 / 1.873 |
+| java | 1.448 / 3.964 | 1.050 / 2.492 | 1.154 / 2.464 |
+| java-vt | 1.550 / 4.185 | 1.187 / 2.775 | 1.313 / 2.832 |
+| java-webflux | 2.126 / 4.785 | 1.610 / 3.454 | 1.356 / 2.773 |
+| quarkus | 1.086 / 2.855 | 0.963 / 2.302 | 0.754 / 1.802 |
+| micronaut | 1.317 / 3.233 | 1.301 / 2.913 | 1.055 / 2.395 |
 
 ---
 See: https://github.com/tachyonmcp/benchmark-mcp-servers-v2/tree/tachyon-server
