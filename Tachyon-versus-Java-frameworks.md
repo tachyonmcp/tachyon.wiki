@@ -1,5 +1,3 @@
-# Tachyon versus Java frameworks
-
 One local ARM64 run on 2026-10-06. Each server ran separately with 50 virtual users, 15 seconds of ramp-up, five minutes at full load, and 10 seconds of ramp-down. Each iteration includes 50 ms of think time. The first 60 seconds are excluded from tool latency metrics. All server containers had verified limits of 2 CPUs and 2 GiB; Redis was flushed and seeded before each run.
 
 | Implementation | MCP RPS | Avg tool latency (ms) | Avg RAM (MiB) | HTTP / MCP failures |
