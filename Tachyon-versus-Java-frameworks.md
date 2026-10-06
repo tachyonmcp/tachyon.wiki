@@ -10,7 +10,7 @@ One local ARM64 run on 2026-10-06. Each server ran separately with 50 virtual us
 |---|---:|---:|---:|---:|
 | Quarkus | 6,717 | 1.06 | 176.8 | 0 / 0 |
 | Micronaut | 6,609 | 1.43 | 203.0 | 0 / 0 |
-| Tachyon 1.0.0 | 6,508 | 1.47 | 188.4 | 0 / 0 |
+| **Tachyon 1.0.0** | **6,508** | **1.47** | **188.4** | **0 / 0** |
 | Spring MVC | 6,305 | 1.40 | 325.4 | 0 / 0 |
 | Spring virtual threads | 6,146 | 1.46 | 305.2 | 0 / 0 |
 | Spring WebFlux | 6,023 | 1.71 | 619.6 | 0 / 0 |
