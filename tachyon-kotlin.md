@@ -5,7 +5,7 @@ Verdict: thin adapter. DSL builder wraps Java `ServerBuilder`; `suspend` handler
 ## 🚪 Entry points
 
 [`tachyon-kotlin/src/main/kotlin/dev/tachyonmcp/kotlin/server/TachyonServerFactory.kt`](https://github.com/tachyonmcp/tachyon/blob/5bbf33fa/tachyon-kotlin/src/main/kotlin/dev/tachyonmcp/kotlin/server/TachyonServerFactory.kt):
-- `TachyonServer(port) { … }` — build **and start** `TachyonServerFactory#TachyonServer`.
+- `TachyonServer(port) { … }` — build **and start** `TachyonServerFactory#TachyonServer`. If bind fails, `TachyonServerBuilder#start` closes the built server (extensions shutdown, janitor stopped) and rethrows; close failure → suppressed.
 - `buildServer { … }` — build only `TachyonServerFactory#buildServer`.
 
 ## 🏗️ DSL
@@ -50,4 +50,4 @@ Verdict: thin adapter. DSL builder wraps Java `ServerBuilder`; `suspend` handler
 
 ---
 
-<sub>📄 source [`.llm-wiki/modules/tachyon-kotlin.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/tachyon-kotlin.md) · updated 2026-10-01 · verified at [`5bbf33fa`](https://github.com/tachyonmcp/tachyon/commit/5bbf33fa) · tags [module, kotlin, dsl]</sub>
+<sub>📄 source [`.llm-wiki/modules/tachyon-kotlin.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/tachyon-kotlin.md) · updated 2026-10-06 · verified at [`5bbf33fa`](https://github.com/tachyonmcp/tachyon/commit/5bbf33fa) · tags [module, kotlin, dsl]</sub>
