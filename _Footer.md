@@ -1,1 +1,1 @@
-<sub>🤖 Generated from [`.llm-wiki`](https://github.com/tachyonmcp/tachyon/tree/f3359ecec4f83f860a712d9c6039350ab868eb19/.llm-wiki) at [`f3359ece`](https://github.com/tachyonmcp/tachyon/commit/f3359ecec4f83f860a712d9c6039350ab868eb19). Edit in the repo — changes here are overwritten.</sub>
+<sub>🤖 Generated from [`.llm-wiki`](https://github.com/tachyonmcp/tachyon/tree/d8dc6214fa61ca0bdb4dd385c5c6f32a94524000/.llm-wiki) at [`d8dc6214`](https://github.com/tachyonmcp/tachyon/commit/d8dc6214fa61ca0bdb4dd385c5c6f32a94524000). Edit in the repo — changes here are overwritten.</sub>
