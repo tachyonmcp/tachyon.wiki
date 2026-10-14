@@ -2,6 +2,7 @@
 
 Spotted while reading code. Runtime verification noted per finding. Fixed in code ⇒ 🗑️ remove row.
 
+- 🐛 ts2java nested arrays: `Array<Array<string>>` / `string[][]` model is `List<List<String>>` but the codec decodes elements via a bogus `Lis` codec. No current schema uses it. Probe-verified. [Generator#add_codec](https://github.com/tachyonmcp/tachyon/blob/f3359ece/tachyon-core/ts2java.py)
 - 🪶 Extension close hook is unused: `Extension#onConnectionClose` has no server call site. Cleanup currently relies on `ServerExtension#shutdown` during terminal close. Static source search. [Extension#onConnectionClose](https://github.com/tachyonmcp/tachyon/blob/f3359ece/tachyon-api/src/main/java/dev/tachyonmcp/api/runtime/Extension.java), [DefaultTachyonServer#close](https://github.com/tachyonmcp/tachyon/blob/f3359ece/tachyon-core/src/main/java/dev/tachyonmcp/core/server/DefaultTachyonServer.java).
 - ⚠️ `UnsupportedProtocolVersionHandler` encodes the rejection with `ProtocolVersionHandler#LATEST_PROTOCOL` (not `Protocols#baseline`) + HTTP 400, even for legacy-looking clients. Intentional per SEP-2575? `UnsupportedProtocolVersionHandler#channelRead`
 - ⚠️ POST-SSE budget per stream only; no global cap or connection limit. `PostSseStream#reserve`
@@ -38,4 +39,4 @@ Spotted while reading code. Runtime verification noted per finding. Fixed in cod
 
 ---
 
-<sub>📄 source [`.llm-wiki/findings.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/findings.md) · updated 2026-10-12 · verified at [`f3359ece`](https://github.com/tachyonmcp/tachyon/commit/f3359ece) · tags [meta, findings]</sub>
+<sub>📄 source [`.llm-wiki/findings.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/findings.md) · updated 2026-10-14 · verified at [`f3359ece`](https://github.com/tachyonmcp/tachyon/commit/f3359ece) · tags [meta, findings]</sub>
