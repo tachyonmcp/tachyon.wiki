@@ -10,11 +10,12 @@ Verdict: event loop parses nothing heavy. Body hop → worker executor (VT) → 
 | 2 | `ProtocolVersionHandler` binds `ChannelContext` for negotiated `Protocol`; fresh per POST on stateless servers | event loop | `ProtocolVersionHandler#channelRead` |
 | 3 | Every version: `McpHeaderMatchHandler` peeks body via `PeekedBody#peek` (first peek parses, the rest reuse it), compares SEP-2243 mirrors to it | event loop | [[protocol-versions]] |
 | 3b | 2026-07-28 only: `RequestValidationHandler` (`_meta`, removed methods) → `RequiredHeadersHandler` (mirror presence) → `ExtensionNegotiationHandler`, same cached peek | event loop | [[protocol-versions]] |
-| 4 | POST without session id stays in init and dispatches directly; session-header POST forwards to operations (steps 5–8 below) | event loop → VT | [McpInitializationHandler#handleRequest](https://github.com/tachyonmcp/tachyon/blob/fae0c389/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpInitializationHandler.java), [McpInitializationHandler#dispatchPreSessionRequest](https://github.com/tachyonmcp/tachyon/blob/fae0c389/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpInitializationHandler.java) |
+| 4 | POST without session id stays in init and dispatches directly; session-header POST forwards to operations (steps 5–8 below) | event loop → VT | [McpInitializationHandler#handleRequest](https://github.com/tachyonmcp/tachyon/blob/bb3f717c/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpInitializationHandler.java), [McpInitializationHandler#dispatchPreSessionRequest](https://github.com/tachyonmcp/tachyon/blob/bb3f717c/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpInitializationHandler.java) |
+| 4b | The handler that processes the request takes its caller **once, at its entry, for every method** (`ChannelHandlerUtils#takeCaller`; 500 and nothing processed if authentication is on and none was recorded) and passes it down: session gate, `dispatchRequestAsync` / `dispatchNotification`, initialize, stream expiry → [[authentication]] | event loop | `McpOperationHandler#handleRequest`, `McpInitializationHandler#handleRequest` |
 | 5 | `handlePost`: capture interaction ctx **and** `PeekedBody#cached` **synchronously** (defensive: `HttpPipeliningGate` already holds a pipelined next request until this response is written), `body.retain()`, `runAsync(parseAndDispatchPost, executor)` | EL → VT | `McpOperationHandler#handlePost` |
 | 6 | Session header ⇒ `server.getSession` (may hydrate from store) → 404 plain text if unknown | VT | `McpOperationHandler#parseAndDispatchPost` |
 | 7 | Reuse the peeked parse if one was made, else parse here via `McpDispatcher#parseBody` → `Request` / `Response` / `Error` / `Notification`. Both routes yield a `JsonRpcCodec.Parse`, so a malformed body earns the same code either way — [[errors]] | VT | `McpOperationHandler#parseAndDispatchPost`, `McpOperationHandler#dispatchPostMessage` |
-| 8 | New `PostSseStream` per request, `dispatchRequestAsync(... transportCompletion)` | VT | `McpOperationHandler#handlePostRequest` |
+| 8 | New `PostSseStream` per request (given the caller's `expiresAt`), `dispatchRequestAsync(... caller, transportCompletion)` | VT | `McpOperationHandler#handlePostRequest` |
 | 9 | `OperationTracker.execute` admission (refuse when closing) | VT | `McpDispatcher#dispatchRequestAsync` |
 | 10 | Observation start; permitted log level from `_meta`; route | VT | `McpDispatcher` |
 | 11 | `invokeHandlerAsync`: dup in-flight id ⇒ reject; `FutureTask` on executor; ThreadLocal dispatch ctx; `decode` then `handleAsync` | VT | `McpDispatcher`, `McpDispatcher#decodeAndHandleAsync` |
@@ -24,7 +25,7 @@ Verdict: event loop parses nothing heavy. Body hop → worker executor (VT) → 
 | 15 | `completePostRequest` on event loop: `Status` ⇒ plain HTTP; stream started ⇒ finalize on VT (append event log, write final SSE event, close); else JSON response | EL (+VT) | `McpOperationHandler`, `McpOperationHandler#finalizePostSseResponse` |
 | 16 | `transportCompletion` completes when write flushes → `OperationTracker` releases | EL | `ChannelHandlerUtils.completeOn` `ChannelHandlerUtils#completeOn` |
 
-Sessionless responses complete through [McpInitializationHandler#completeDispatch](https://github.com/tachyonmcp/tachyon/blob/fae0c389/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpInitializationHandler.java). Both init and operation phases preserve SSE while heartbeats are enabled → [[sse-streams]].
+Sessionless responses complete through [McpInitializationHandler#completeDispatch](https://github.com/tachyonmcp/tachyon/blob/bb3f717c/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpInitializationHandler.java). Both init and operation phases preserve SSE while heartbeats are enabled → [[sse-streams]].
 
 ## 🚦 Routing rules in `dispatchTrackedRequestAsync`
 
@@ -45,8 +46,9 @@ Sessionless responses complete through [McpInitializationHandler#completeDispatc
 | `Accepted` | 202, no body (notifications, client responses) |
 | `Response(bytes, sessionId, httpStatus)` | JSON-RPC envelope; `httpStatus` from protocol mapper (2026-07-28 uses 400/404) |
 | `Status(code, msg)` | raw HTTP, not JSON-RPC (missing/unknown session) |
+| `Denied(status, wwwAuthenticate)` | the caller is refused after the request was read: `401`/`403`/`400`, empty body, the challenge, not JSON-RPC. Written by `ChannelHandlerUtils#sendDeniedAsync` from **both** consumers (`McpOperationHandler#completePostRequest`, `McpInitializationHandler#completeDispatch`, which serves every stateless request); only for an unstarted stream (`McpDispatcher#denied` answers a JSON-RPC error `-32600` once the stream started) → [[authentication]] |
 
-Handler return value `ServerError` ⇒ error envelope (not exception) `ServerError`. Exceptions ⇒ `handleHandlerError`: `CancellationException` → internal error + `Cancelled` outcome; `RequestMappingException` → its error; else `ServerErrors#fromUnhandledException(cause, "Internal error")` `RequestMappingException`. Mapping table [[errors]].
+Handler return value `ServerError` ⇒ error envelope (not exception) `ServerError`. Exceptions ⇒ `handleHandlerError`: `CancellationException` → internal error + `Cancelled` outcome; a security rejection (`AuthenticationException`, mapped by `SecurityRejection#of`) → `Denied` + `Rejected(status)` outcome, debug log; `HandlerFutures#invokeAndMap` lets those through from feature handlers instead of mapping them to feature errors; `RequestMappingException` → its error; else `ServerErrors#fromUnhandledException(cause, "Internal error")` `RequestMappingException`. Mapping table [[errors]].
 
 ## 🔔 Notifications & client responses
 
@@ -67,4 +69,4 @@ Related: [[sse-streams]], [[concurrency]], [[feature-registries]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/request-lifecycle.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/request-lifecycle.md) · updated 2026-09-27 · verified at [`fae0c389`](https://github.com/tachyonmcp/tachyon/commit/fae0c389) · tags [concept, dispatch]</sub>
+<sub>📄 source [`.llm-wiki/concepts/request-lifecycle.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/request-lifecycle.md) · updated 2026-10-16 · verified at [`bb3f717c`](https://github.com/tachyonmcp/tachyon/commit/bb3f717c) · tags [concept, dispatch]</sub>

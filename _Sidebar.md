@@ -23,6 +23,7 @@
 - [[declarative-configuration]]
 - [[configuration]]
 - [[security-guards]]
+- [[authentication]]
 - [[observability]]
 - [[api-stability]]
 
