@@ -4,7 +4,7 @@ Verdict: E2E-first (AGENTS.md). Real server on port 0, clients = official MCP Ja
 
 ## 🏃 Run
 
-[ResourcePromptAttributesE2eTest](https://github.com/tachyonmcp/tachyon/blob/71d4fdb7/e2e/src/test/kotlin/dev/tachyonmcp/e2e/ResourcePromptAttributesE2eTest.kt) checks binary icon data URIs and metadata on resource lists; template/prompt cases retain URL icon coverage.
+[ResourcePromptAttributesE2eTest](https://github.com/tachyonmcp/tachyon/blob/f930ddf6/e2e/src/test/kotlin/dev/tachyonmcp/e2e/ResourcePromptAttributesE2eTest.kt) checks binary icon data URIs and metadata on resource lists; template/prompt cases retain URL icon coverage.
 
 | Want | Command |
 |---|---|
@@ -14,25 +14,25 @@ Verdict: E2E-first (AGENTS.md). Real server on port 0, clients = official MCP Ja
 | one module | `mvn -q test -pl tachyon-core -am` |
 | Kotlin | `mvn test -pl tachyon-kotlin -am` |
 | conformance | `make conformance` |
-| JMH perf gate | `make jmh` → `-Pjmh` profile runs `BenchmarkGate` ([`tachyon-core/src/test/java/dev/tachyonmcp/core/BenchmarkGate.java`](https://github.com/tachyonmcp/tachyon/blob/71d4fdb7/tachyon-core/src/test/java/dev/tachyonmcp/core/BenchmarkGate.java)): runs every `*Benchmark` via JMH, but gates only those with a floor in `BenchmarkGate#MIN_OPS_PER_SEC` (fails below it). Floors today: `InMemorySessionEventStoreBenchmark.append`, `InMemorySessionStoreBenchmark.find` / `touch` / `compareAndSet`; the rest (e.g. `CodecBenchmark`, `ResponseMapperBenchmark`) only report; accepts JMH CLI (`-prof gc`, `-t`, regex) via `-Djmh.args` (not `exec.args`, which would also hit the ts2java `exec:exec` runs) |
+| JMH perf gate | `make jmh` → `-Pjmh` profile runs `BenchmarkGate` ([`tachyon-core/src/test/java/dev/tachyonmcp/core/BenchmarkGate.java`](https://github.com/tachyonmcp/tachyon/blob/f930ddf6/tachyon-core/src/test/java/dev/tachyonmcp/core/BenchmarkGate.java)): runs every `*Benchmark` via JMH, but gates only those with a floor in `BenchmarkGate#MIN_OPS_PER_SEC` (fails below it). Floors today: `InMemorySessionEventStoreBenchmark.append`, `InMemorySessionStoreBenchmark.find` / `touch` / `compareAndSet`; the rest (e.g. `CodecBenchmark`, `ResponseMapperBenchmark`) only report; accepts JMH CLI (`-prof gc`, `-t`, regex) via `-Djmh.args` (not `exec.args`, which would also hit the ts2java `exec:exec` runs) |
 | format/lint | `make format` / `make lint` (Spotless + Detekt; SpotBugs in build) |
 | release build | `make deploy` — `clean deploy -P release,lint -Drevapi.skip=false`; uploads to Maven Central only with `PUBLISH=true`, otherwise `-DskipPublishing=true` (dry run) |
 
-🔴 Every target routes through `MAVEN_TEST_ARGS` (`Makefile`): with `CI=true` it caps `-Dsurefire.forkCount=1` (pom default is `1C`) and `-Dio.netty.eventLoopThreads=2`. Without the caps a runner forks one JVM per CPU, each sizing its Netty groups at `availableProcessors * 2`, and the build dies with `failed to create a child event loop`. Bare [`./mvnw`](https://github.com/tachyonmcp/tachyon/blob/71d4fdb7/./mvnw) in a workflow bypasses this — call `make`.
+🔴 Every target routes through `MAVEN_TEST_ARGS` (`Makefile`): with `CI=true` it caps `-Dsurefire.forkCount=1` (pom default is `1C`) and `-Dio.netty.eventLoopThreads=2`. Without the caps a runner forks one JVM per CPU, each sizing its Netty groups at `availableProcessors * 2`, and the build dies with `failed to create a child event loop`. Bare [`./mvnw`](https://github.com/tachyonmcp/tachyon/blob/f930ddf6/./mvnw) in a workflow bypasses this — call `make`.
 
 `e2e`, `conformance`, `reports` are profile modules in root `pom.xml` — not in the default module list. The `tests` profile that adds them is activated by the absence of `skipTestModules`, so a `-P` flag no longer drops them.
 
 These modules run in release verification but their POMs skip Maven install and deploy. Root release `excludeArtifacts` keeps them out of the Central bundle (`pom.xml`).
 
-[ProgressKeepAliveTest#commentKeepAliveUpgradesWithoutProgressToken](https://github.com/tachyonmcp/tachyon/blob/71d4fdb7/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/ProgressKeepAliveTest.java) exercises both 2025-11-25 session and 2026-07-28 sessionless POSTs: 1s reader idle, 250ms heartbeats, 3s tool runtime. It asserts scheduled comments and the complete successful result. [ProgressKeepAliveTest#sessionlessCommentStreamClosesOnReaderIdleWhenHeartbeatsDisabled](https://github.com/tachyonmcp/tachyon/blob/71d4fdb7/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/ProgressKeepAliveTest.java) disables heartbeats on an isolated server, holds the tool pending, and asserts the initial comment followed by a broken stream with no result. See [[sse-streams]].
+[ProgressKeepAliveTest#commentKeepAliveUpgradesWithoutProgressToken](https://github.com/tachyonmcp/tachyon/blob/f930ddf6/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/ProgressKeepAliveTest.java) exercises both 2025-11-25 session and 2026-07-28 sessionless POSTs: 1s reader idle, 250ms heartbeats, 3s tool runtime. It asserts scheduled comments and the complete successful result. [ProgressKeepAliveTest#sessionlessCommentStreamClosesOnReaderIdleWhenHeartbeatsDisabled](https://github.com/tachyonmcp/tachyon/blob/f930ddf6/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/ProgressKeepAliveTest.java) disables heartbeats on an isolated server, holds the tool pending, and asserts the initial comment followed by a broken stream with no result. See [[sse-streams]].
 
-[McpInitializationBackpressureTest](https://github.com/tachyonmcp/tachyon/blob/71d4fdb7/tachyon-core/src/test/java/dev/tachyonmcp/core/transport/netty/McpInitializationBackpressureTest.java) dispatches a pending tool through the init handler behind an `IdleStateHandler`, then uses controlled writability and virtual channel time to verify writer-idle close on stall, zero writer idle disabling it, heartbeats holding a writable stream open, and recovery. [McpOperationHandlerTest#writerIdleOnSseStreamClosesChannel](https://github.com/tachyonmcp/tachyon/blob/71d4fdb7/tachyon-core/src/test/java/dev/tachyonmcp/core/transport/netty/McpOperationHandlerTest.java) covers the operation phase.
+[McpInitializationBackpressureTest](https://github.com/tachyonmcp/tachyon/blob/f930ddf6/tachyon-core/src/test/java/dev/tachyonmcp/core/transport/netty/McpInitializationBackpressureTest.java) dispatches a pending tool through the init handler behind an `IdleStateHandler`, then uses controlled writability and virtual channel time to verify writer-idle close on stall, zero writer idle disabling it, heartbeats holding a writable stream open, and recovery. [McpOperationHandlerTest#writerIdleOnSseStreamClosesChannel](https://github.com/tachyonmcp/tachyon/blob/f930ddf6/tachyon-core/src/test/java/dev/tachyonmcp/core/transport/netty/McpOperationHandlerTest.java) covers the operation phase.
 
 ## 📊 Coverage gate
 
 JaCoCo `prepare-agent` + `report` are bound once in root `pom.xml` `<plugins>`, so every module writes `target/jacoco.exec`. `reports` merges them (`**/target/jacoco.exec`) and gates the bundle.
 
-`jacoco:check` has no `classDirs` parameter — it only analyses `${project.build.outputDirectory}` — so `reports` unpacks every published module's classes there with `dependency:unpack-dependencies` before the check. Floors live in [`reports/pom.xml`](https://github.com/tachyonmcp/tachyon/blob/71d4fdb7/reports/pom.xml); generated protocol classes are excluded in root `pom.xml`.
+`jacoco:check` has no `classDirs` parameter — it only analyses `${project.build.outputDirectory}` — so `reports` unpacks every published module's classes there with `dependency:unpack-dependencies` before the check. Floors live in [`reports/pom.xml`](https://github.com/tachyonmcp/tachyon/blob/f930ddf6/reports/pom.xml); generated protocol classes are excluded in root `pom.xml`.
 
 ## 🗂️ e2e layout (`e2e/src/test/java/dev/tachyonmcp/e2e/mcp/`)
 
@@ -47,16 +47,16 @@ Pattern: abstract contract in root, one subclass per protocol package → same b
 
 ## 📏 Conformance
 
-`conformance/src/test/java/dev/tachyonmcp/conformance/`: `DefaultConformanceServer` + `EdgeConformanceServer`, `*ServerConformanceTest`, `ConformanceRunner`, `ConformanceReportWriter`. Baselines [`conformance/conformance-baseline-0.1.yml`](https://github.com/tachyonmcp/tachyon/blob/71d4fdb7/conformance/conformance-baseline-0.1.yml), `-0.2.yml` (known failures).
+`conformance/src/test/java/dev/tachyonmcp/conformance/`: `DefaultConformanceServer` + `EdgeConformanceServer`, `*ServerConformanceTest`, `ConformanceRunner`, `ConformanceReportWriter`. Baselines [`conformance/conformance-baseline-0.1.yml`](https://github.com/tachyonmcp/tachyon/blob/f930ddf6/conformance/conformance-baseline-0.1.yml), `-0.2.yml` (known failures).
 
 ## 🏷️ Declarative result coverage
 
-[DeclarativeResultsTest#binaryResourceEncodesRawBytesOnce](https://github.com/tachyonmcp/tachyon/blob/71d4fdb7/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeResultsTest.java)
+[DeclarativeResultsTest#binaryResourceEncodesRawBytesOnce](https://github.com/tachyonmcp/tachyon/blob/f930ddf6/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeResultsTest.java)
 reads a PNG from `@TempDir` through an annotated method. Modern-wire assertions cover complete binary
 resource contents, mixed prompt roles, explicit success/error tool results, invalid inputs, and an
 input-required form with request state. Each test owns a stateless port-0 server.
 
-[DeclarativeElicitationTest#annotatedToolCompletesClientElicitationRoundTrip](https://github.com/tachyonmcp/tachyon/blob/71d4fdb7/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeElicitationTest.java)
+[DeclarativeElicitationTest#annotatedToolCompletesClientElicitationRoundTrip](https://github.com/tachyonmcp/tachyon/blob/f930ddf6/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeElicitationTest.java)
 uses the MCP SDK and an isolated stateful server. All three client actions run through an annotated
 method with injected context; assertions cover the form request, tool result, and exclusion of
 context from the advertised input schema. Requests use `ElicitationRequest.builder()` and wire
@@ -64,13 +64,13 @@ decoding constructs `ElicitationResult` through its builder.
 
 ## 📡 Subscription regression coverage
 
-[TaskSubscriptionRoutingTest#taskReachesItsRouteSessionAndEveryAuthorizedListenerNamingIt](https://github.com/tachyonmcp/tachyon/blob/71d4fdb7/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/TaskSubscriptionRoutingTest.java) covers modern listeners opened before/after a legacy task is created: the routed task reaches its session and every authorized listener naming it (also after the session is deleted); a listener never gets an id it did not name (fenced by a later event). Legacy [TaskRoutingTest](https://github.com/tachyonmcp/tachyon/blob/71d4fdb7/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/v2025_11_25/TaskRoutingTest.java) covers route-from-tool-call, set-once routes and reads never routing; [TaskConnectorAccessTest](https://github.com/tachyonmcp/tachyon/blob/71d4fdb7/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/v2025_11_25/TaskConnectorAccessTest.java) the session-scoping connector recipe for `tasks/*` and for listeners (`TaskConnectorAccessTest#refusedListenerNeverReceivesTheTaskEvenAfterEviction`: ack omits the id, nothing arrives after eviction; `TaskConnectorAccessTest#authorizedListenerReceivesARoutedTaskAlongsideItsSession`).
+[TaskSubscriptionRoutingTest#taskReachesItsRouteSessionAndEveryAuthorizedListenerNamingIt](https://github.com/tachyonmcp/tachyon/blob/f930ddf6/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/TaskSubscriptionRoutingTest.java) covers modern listeners opened before/after a legacy task is created: the routed task reaches its session and every authorized listener naming it (also after the session is deleted); a listener never gets an id it did not name (fenced by a later event). Legacy [TaskRoutingTest](https://github.com/tachyonmcp/tachyon/blob/f930ddf6/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/v2025_11_25/TaskRoutingTest.java) covers route-from-tool-call, set-once routes and reads never routing; [TaskConnectorAccessTest](https://github.com/tachyonmcp/tachyon/blob/f930ddf6/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/v2025_11_25/TaskConnectorAccessTest.java) the session-scoping connector recipe for `tasks/*` and for listeners (`TaskConnectorAccessTest#refusedListenerNeverReceivesTheTaskEvenAfterEviction`: ack omits the id, nothing arrives after eviction; `TaskConnectorAccessTest#authorizedListenerReceivesARoutedTaskAlongsideItsSession`).
 
 `PostSseStreamTest` exercises out-of-order write completion and preservation of the first transport failure. `SubscriptionsListenObservationTest` covers shutdown fallback, ack timestamp retention, and exception-detail gating. `McpOpenTelemetryListenerTest#subscriptionCompletionRunsOffNettyEventLoop` checks the completion thread over real HTTP; `subscriptionStreamFailureFailsSpan` checks optional exception export.
 
 ## 🧪 Unit tests
 
-Resource registration rejects missing and extra URI-template parameters at build time ([TachyonAnnotationProviderTest#rejectsTemplateVariablesWithoutParametersAtBuildTime](https://github.com/tachyonmcp/tachyon/blob/71d4fdb7/tachyon-core/src/test/java/dev/tachyonmcp/core/server/annotations/TachyonAnnotationProviderTest.java)).
+Resource registration rejects missing and extra URI-template parameters at build time ([TachyonAnnotationProviderTest#rejectsTemplateVariablesWithoutParametersAtBuildTime](https://github.com/tachyonmcp/tachyon/blob/f930ddf6/tachyon-core/src/test/java/dev/tachyonmcp/core/server/annotations/TachyonAnnotationProviderTest.java)).
 
 Declarative completion wire coverage runs on both protocols (`DeclarativeCompletionsTest#explicitRequestPreservesContextAndCompleteResult`): explicit request + metadata, named partial text + sibling binding, nullability, resource refs, checked failures. Invalid declarations and missing parameter-name metadata are build-time edge tests (`UnknownTemplateVariable`); Spring completion-only proxy regression lives in [[spring-boot]].
 
@@ -78,17 +78,17 @@ See module pages: [[tachyon-core]], [[tachyon-api]], [[tachyon-kotlin]], [[tachy
 
 Related: [[tachyon-testkit]].
 
-Parameter names, whole-object binding alongside metadata, nullable/missing metadata, and metadata across feature kinds have wire coverage ([DeclarativeParameterMetadataTest](https://github.com/tachyonmcp/tachyon/blob/71d4fdb7/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeParameterMetadataTest.java)).
+Parameter names, whole-object binding alongside metadata, nullable/missing metadata, and metadata across feature kinds have wire coverage ([DeclarativeParameterMetadataTest](https://github.com/tachyonmcp/tachyon/blob/f930ddf6/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeParameterMetadataTest.java)).
 
-The same declarative metadata suite proves 2026-07-28 resource cache isolation for both static and templated `@Meta` handlers, plus the public-cache default for a metadata-free annotated resource ([DeclarativeParameterMetadataTest#injectsMetadataAcrossPromptsResourcesAndCompletionShapes](https://github.com/tachyonmcp/tachyon/blob/71d4fdb7/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeParameterMetadataTest.java)).
+The same declarative metadata suite proves 2026-07-28 resource cache isolation for both static and templated `@Meta` handlers, plus the public-cache default for a metadata-free annotated resource ([DeclarativeParameterMetadataTest#injectsMetadataAcrossPromptsResourcesAndCompletionShapes](https://github.com/tachyonmcp/tachyon/blob/f930ddf6/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeParameterMetadataTest.java)).
 
-Explicit-name fixtures use Java parameter `arg0` with a different `@McpParam` name in schema and wire tests. This verifies name precedence, not absent reflection parameter metadata ([TachyonAnnotationProviderTest#mcpParamRenamesAndDescribesToolArguments](https://github.com/tachyonmcp/tachyon/blob/71d4fdb7/tachyon-core/src/test/java/dev/tachyonmcp/core/server/annotations/TachyonAnnotationProviderTest.java), [DeclarativeParameterMetadataTest#bindsWholeAndNamedObjectsWithSeparateMetadata](https://github.com/tachyonmcp/tachyon/blob/71d4fdb7/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeParameterMetadataTest.java)).
+Explicit-name fixtures use Java parameter `arg0` with a different `@McpParam` name in schema and wire tests. This verifies name precedence, not absent reflection parameter metadata ([TachyonAnnotationProviderTest#mcpParamRenamesAndDescribesToolArguments](https://github.com/tachyonmcp/tachyon/blob/f930ddf6/tachyon-core/src/test/java/dev/tachyonmcp/core/server/annotations/TachyonAnnotationProviderTest.java), [DeclarativeParameterMetadataTest#bindsWholeAndNamedObjectsWithSeparateMetadata](https://github.com/tachyonmcp/tachyon/blob/f930ddf6/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/DeclarativeParameterMetadataTest.java)).
 
-Stateless 2025 extension isolation has real-HTTP coverage for reused/fresh connections and a request pipelined behind a blocked `initialize` on one socket (held until `initialize` answers, then sees its own context, not the initializer's) ([StatelessExtensionNegotiationTest](https://github.com/tachyonmcp/tachyon/blob/71d4fdb7/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/v2025_11_25/StatelessExtensionNegotiationTest.java)). Stateful declarations survive reconnect ([ExtensionNegotiationPolicyTest#requiredDeclarationSurvivesConnectionChange](https://github.com/tachyonmcp/tachyon/blob/71d4fdb7/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/v2025_11_25/ExtensionNegotiationPolicyTest.java)).
+Stateless 2025 extension isolation has real-HTTP coverage for reused/fresh connections and a request pipelined behind a blocked `initialize` on one socket (held until `initialize` answers, then sees its own context, not the initializer's) ([StatelessExtensionNegotiationTest](https://github.com/tachyonmcp/tachyon/blob/f930ddf6/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/v2025_11_25/StatelessExtensionNegotiationTest.java)). Stateful declarations survive reconnect ([ExtensionNegotiationPolicyTest#requiredDeclarationSurvivesConnectionChange](https://github.com/tachyonmcp/tachyon/blob/f930ddf6/e2e/src/test/java/dev/tachyonmcp/e2e/mcp/v2025_11_25/ExtensionNegotiationPolicyTest.java)).
 
 Slow-reader regression: `PostSseSlowReaderTest` (real TCP: non-reading client parks producer until writer idle close, event-loop barrier, client isolation; reading client gets full burst; slow reader behind a full budget still gets the final result; interrupted producer ends the stream with a gap-free prefix) and `PostSseStreamTest` (pending-flush accounting, deferred overflow close, final response past a full budget, buffer release via tracking allocator) → [[sse-streams]].
 
 
 ---
 
-<sub>📄 source [`.llm-wiki/modules/testing.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/testing.md) · updated 2026-11-11 · verified at [`71d4fdb7`](https://github.com/tachyonmcp/tachyon/commit/71d4fdb7) · tags [module, testing, e2e, conformance]</sub>
+<sub>📄 source [`.llm-wiki/modules/testing.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/modules/testing.md) · updated 2026-11-12 · verified at [`f930ddf6`](https://github.com/tachyonmcp/tachyon/commit/f930ddf6) · tags [module, testing, e2e, conformance]</sub>
