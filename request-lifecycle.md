@@ -10,7 +10,7 @@ Verdict: event loop parses nothing heavy. Body hop → worker executor (VT) → 
 | 2 | `ProtocolVersionHandler` binds `ChannelContext` for negotiated `Protocol`; fresh per POST on stateless servers | event loop | `ProtocolVersionHandler#channelRead` |
 | 3 | Every version: `McpHeaderMatchHandler` peeks body via `PeekedBody#peek` (first peek parses, the rest reuse it), compares SEP-2243 mirrors to it | event loop | [[protocol-versions]] |
 | 3b | 2026-07-28 only: `RequestValidationHandler` (`_meta`, removed methods) → `RequiredHeadersHandler` (mirror presence) → `ExtensionNegotiationHandler`, same cached peek | event loop | [[protocol-versions]] |
-| 4 | POST without session id stays in init and dispatches directly; session-header POST forwards to operations (steps 5–8 below) | event loop → VT | [McpInitializationHandler#handleRequest](https://github.com/tachyonmcp/tachyon/blob/bb3f717c/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpInitializationHandler.java), [McpInitializationHandler#dispatchPreSessionRequest](https://github.com/tachyonmcp/tachyon/blob/bb3f717c/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpInitializationHandler.java) |
+| 4 | POST without session id stays in init and dispatches directly; session-header POST forwards to operations (steps 5–8 below) | event loop → VT | [McpInitializationHandler#handleRequest](https://github.com/tachyonmcp/tachyon/blob/cdaa9438/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpInitializationHandler.java), [McpInitializationHandler#dispatchPreSessionRequest](https://github.com/tachyonmcp/tachyon/blob/cdaa9438/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpInitializationHandler.java) |
 | 4b | The handler that processes the request takes its caller **once, at its entry, for every method** (`ChannelHandlerUtils#takeCaller`; 500 and nothing processed if authentication is on and none was recorded) and passes it down: session gate, `dispatchRequestAsync` / `dispatchNotification`, initialize, stream expiry → [[authentication]] | event loop | `McpOperationHandler#handleRequest`, `McpInitializationHandler#handleRequest` |
 | 5 | `handlePost`: capture interaction ctx **and** `PeekedBody#cached` **synchronously** (defensive: `HttpPipeliningGate` already holds a pipelined next request until this response is written), `body.retain()`, `runAsync(parseAndDispatchPost, executor)` | EL → VT | `McpOperationHandler#handlePost` |
 | 6 | Session header ⇒ `server.getSession` (may hydrate from store) → 404 plain text if unknown | VT | `McpOperationHandler#parseAndDispatchPost` |
@@ -19,13 +19,13 @@ Verdict: event loop parses nothing heavy. Body hop → worker executor (VT) → 
 | 9 | `OperationTracker.execute` admission (refuse when closing) | VT | `McpDispatcher#dispatchRequestAsync` |
 | 10 | Observation start; permitted log level from `_meta`; route | VT | `McpDispatcher` |
 | 11 | `invokeHandlerAsync`: dup in-flight id ⇒ reject; `FutureTask` on executor; ThreadLocal dispatch ctx; `decode` then `handleAsync` | VT | `McpDispatcher`, `McpDispatcher#decodeAndHandleAsync` |
-| 12 | `ToolsCallHandler.handleAsync`: name length, lookup, extension gate, input schema, task gate, invoke user fn | VT | `ToolsCallHandler` |
+| 12 | `ToolsCallHandler.handleAsync`: name length, lookup, visibility, `RequiredScopes#check`, input schema, task gate, invoke user fn | VT | `ToolsCallHandler` |
 | 13 | Result → `mapResult` (task handoff / structured serialize / output schema) → `responseMapper.callToolResult` | VT | `ToolsCallHandler#mapResult` |
 | 14 | `handleSuccessOrError` → `DispatchResult.Response(bytes, sessionId, 200)` | VT | `McpDispatcher#handleSuccessOrError` |
 | 15 | `completePostRequest` on event loop: `Status` ⇒ plain HTTP; stream started ⇒ finalize on VT (append event log, write final SSE event, close); else JSON response | EL (+VT) | `McpOperationHandler`, `McpOperationHandler#finalizePostSseResponse` |
 | 16 | `transportCompletion` completes when write flushes → `OperationTracker` releases | EL | `ChannelHandlerUtils.completeOn` `ChannelHandlerUtils#completeOn` |
 
-Sessionless responses complete through [McpInitializationHandler#completeDispatch](https://github.com/tachyonmcp/tachyon/blob/bb3f717c/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpInitializationHandler.java). Both init and operation phases preserve SSE while heartbeats are enabled → [[sse-streams]].
+Sessionless responses complete through [McpInitializationHandler#completeDispatch](https://github.com/tachyonmcp/tachyon/blob/cdaa9438/tachyon-core/src/main/java/dev/tachyonmcp/core/transport/netty/McpInitializationHandler.java). Both init and operation phases preserve SSE while heartbeats are enabled → [[sse-streams]].
 
 ## 🚦 Routing rules in `dispatchTrackedRequestAsync`
 
@@ -69,4 +69,4 @@ Related: [[sse-streams]], [[concurrency]], [[feature-registries]].
 
 ---
 
-<sub>📄 source [`.llm-wiki/concepts/request-lifecycle.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/request-lifecycle.md) · updated 2026-10-16 · verified at [`bb3f717c`](https://github.com/tachyonmcp/tachyon/commit/bb3f717c) · tags [concept, dispatch]</sub>
+<sub>📄 source [`.llm-wiki/concepts/request-lifecycle.md`](https://github.com/tachyonmcp/tachyon/blob/HEAD/.llm-wiki/concepts/request-lifecycle.md) · updated 2026-12-21 · verified at [`cdaa9438`](https://github.com/tachyonmcp/tachyon/commit/cdaa9438) · tags [concept, dispatch]</sub>
